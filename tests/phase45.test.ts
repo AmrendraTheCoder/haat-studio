@@ -337,3 +337,12 @@ describe("carousel caption", () => {
     expect(captionPrompt(base, null)).not.toMatch(/carousel/);
   });
 });
+
+describe("saved post drafts", () => {
+  it("accept every template and palette the post maker offers", () => {
+    const base = { fields: { product: "Kurta", price: "1", mrp: "", offer: "", details: "" }, kind: "single" };
+    for (const template of Object.keys(TEMPLATES))
+      for (const palette of Object.keys(PALETTES))
+        expect(postDraftSchema.safeParse({ ...base, look: { format: "post", template, palette, fit: "fill", aiLabel: true } }).success).toBe(true);
+  });
+});

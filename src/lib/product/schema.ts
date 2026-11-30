@@ -17,8 +17,8 @@ export const postDraftSchema = z.object({
   }),
   look: z.object({
     format: z.enum(["post", "square", "story"]),
-    template: z.enum(["panel", "badge", "frame", "arch", "split"]),
-    palette: z.enum(["paper", "ink", "festive", "indigo", "sage"]),
+    template: z.enum(["panel", "badge", "frame", "arch", "split", "duo"]),
+    palette: z.enum(["paper", "ink", "festive", "indigo", "sage", "sand", "blush"]),
     fit: z.enum(["fill", "whole"]),
     accent: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
     aiLabel: z.boolean(),

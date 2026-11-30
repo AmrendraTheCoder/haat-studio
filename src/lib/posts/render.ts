@@ -462,7 +462,7 @@ function split(ctx: Ctx, img: HTMLImageElement, d: Draft, look: Look, c: Colours
   const x = block.x + pad;
   const tw = block.w - pad * 2;
   ctx.fillStyle = c.onAccent;
-  let y = block.y + (story ? 84 : 96);
+  let y = block.y + (story ? 104 : 96);
   const shop = spaced(d.shopName || label(d) || d.words.yourShop);
   ctx.globalAlpha = 0.8;
   fit(ctx, shop, (s) => mono(s, 500), story ? 28 : 22, tw, 14);
@@ -470,17 +470,17 @@ function split(ctx: Ctx, img: HTMLImageElement, d: Draft, look: Look, c: Colours
   ctx.globalAlpha = 1;
   ctx.fillRect(x, y + 22, 56, 4);
 
-  y += story ? 60 : look.format === "square" ? 130 : 220;
+  y += story ? 110 : look.format === "square" ? 130 : 220;
   if (d.offer) {
     fit(ctx, upper(d.offer), (s) => mono(s, 500), 24, tw, 14);
     ctx.fillText(upper(d.offer), x, y);
     y += 22;
   }
-  const name = fitWrap(ctx, d.product.trim() || d.words.placeholder, (s) => display(s), story ? 72 : 58, tw, story ? 2 : 4, 34);
+  const name = fitWrap(ctx, d.product.trim() || d.words.placeholder, (s) => display(s), story ? 88 : 58, tw, story ? 2 : 4, 34);
   name.lines.forEach((l, i) => ctx.fillText(l, x, y + name.size + i * (name.size + 8)));
-  y += name.lines.length * (name.size + 8) + 20;
+  y += name.lines.length * (name.size + 8) + (story ? 36 : 20);
 
-  const priceSize = fit(ctx, priceText(d), (s) => sans(s, 900), story ? 108 : 92, tw, 44);
+  const priceSize = fit(ctx, priceText(d), (s) => sans(s, 900), story ? 132 : 92, tw, 44);
   y += priceSize;
   ctx.fillText(priceText(d), x, y);
   const pct = off(d);
@@ -526,22 +526,38 @@ function sale(ctx: Ctx, a: Assets, d: Draft, look: Look, c: Colours, W: number, 
   ctx.globalAlpha = 1;
 
   const pct = off(d);
-  const headSize = story ? 420 : square ? 230 : 300;
-  const base = 136 + headSize * 0.74;
-  if (pct !== null) {
-    const used = fit(ctx, `${pct}%`, (s) => sans(s, 900), headSize, W * 0.64, 120);
-    ctx.fillText(`${pct}%`, P - 8, base);
-    const w = ctx.measureText(`${pct}%`).width;
-    ctx.font = display(Math.round(used * 0.34), 500, true);
-    ctx.fillText(d.words.offBadge, P + w + 18, base - used * 0.36);
-  } else {
-    const head = fitWrap(ctx, upper(d.offer || d.words.newIn), (s) => sans(s, 900), Math.round(headSize * 0.5), W - P * 2, 2, 70);
-    head.lines.forEach((l, i) => ctx.fillText(l, P - 4, base - (head.lines.length - 1 - i) * head.size * 1.02));
-  }
-
   const bottom = story ? 610 : square ? 262 : 330;
-  const box = { x: 96, y: base - (pct !== null ? 34 : -34), w: W - 192, h: 0 };
-  box.h = H - bottom - box.y;
+  const box = { x: 96, y: 0, w: W - 192, h: 0 };
+  if (square) {
+    // A square has no room for a headline above a tall photo: the photo card stands beside it,
+    // overlapping the last letter, so the person is not cut at the waist.
+    const cardX = 520;
+    if (pct !== null) {
+      const used = fit(ctx, `${pct}%`, (s) => sans(s, 900), 290, cardX - P + 60, 120);
+      ctx.fillText(`${pct}%`, P - 8, 420);
+      ctx.font = display(Math.round(used * 0.42), 500, true);
+      ctx.fillText(d.words.offBadge, P, 420 + used * 0.5);
+    } else {
+      const head = fitWrap(ctx, upper(d.offer || d.words.newIn), (s) => sans(s, 900), 130, cardX - P - 30, 3, 60);
+      head.lines.forEach((l, i) => ctx.fillText(l, P - 4, 300 + i * head.size * 1.04));
+    }
+    Object.assign(box, { x: cardX, y: 130, w: W - cardX - 80, h: H - bottom - 130 - 24 });
+  } else {
+    const headSize = story ? 420 : 300;
+    const base = 136 + headSize * 0.74;
+    if (pct !== null) {
+      const used = fit(ctx, `${pct}%`, (s) => sans(s, 900), headSize, W * 0.64, 120);
+      ctx.fillText(`${pct}%`, P - 8, base);
+      const w = ctx.measureText(`${pct}%`).width;
+      ctx.font = display(Math.round(used * 0.34), 500, true);
+      ctx.fillText(d.words.offBadge, P + w + 18, base - used * 0.36);
+    } else {
+      const head = fitWrap(ctx, upper(d.offer || d.words.newIn), (s) => sans(s, 900), Math.round(headSize * 0.5), W - P * 2, 2, 70);
+      head.lines.forEach((l, i) => ctx.fillText(l, P - 4, base - (head.lines.length - 1 - i) * head.size * 1.02));
+    }
+    box.y = base - (pct !== null ? 34 : -34);
+    box.h = H - bottom - box.y;
+  }
   ctx.shadowColor = "rgba(0,0,0,0.3)";
   ctx.shadowBlur = 40;
   ctx.shadowOffsetY = 16;
@@ -590,12 +606,81 @@ function sale(ctx: Ctx, a: Assets, d: Draft, look: Look, c: Colours, W: number, 
   return box;
 }
 
+/** The model photo with the seller's own garment photo pinned on its corner, like an instant print. */
+function duo(ctx: Ctx, a: Assets, d: Draft, look: Look, c: Colours, W: number, H: number): Box {
+  const story = look.format === "story";
+  const square = look.format === "square";
+  const P = 60;
+  const bottom = story ? 600 : square ? 300 : 370;
+  const side = square ? 190 : 200;
+  const box = { x: P, y: P, w: W - P * 2 - side, h: H - P - bottom };
+  photo(ctx, a.photo, box, c.panel);
+  logoMark(ctx, a, box.x + 20, box.y + 20);
+
+  // The shop name runs down the strip beside the photo.
+  ctx.save();
+  ctx.translate(box.x + box.w + side / 2 + 8, box.y + 6);
+  ctx.rotate(Math.PI / 2);
+  ctx.fillStyle = c.soft;
+  const shop = spaced(d.shopName || label(d) || d.words.yourShop);
+  fit(ctx, shop, (s) => mono(s, 500), 26, box.h * 0.55, 14);
+  ctx.fillText(shop, 0, 0);
+  ctx.fillStyle = c.accent;
+  ctx.fillRect(0, 26, 56, 4);
+  ctx.restore();
+
+  const pw = story ? 380 : square ? 270 : 330;
+  const ph = Math.round(pw * 1.2);
+  const px = W - P - pw + 6;
+  const py = box.y + box.h - ph * 0.72;
+  ctx.save();
+  ctx.translate(px + pw / 2, py + ph / 2);
+  ctx.rotate(0.06);
+  ctx.shadowColor = "rgba(0,0,0,0.32)";
+  ctx.shadowBlur = 36;
+  ctx.shadowOffsetY = 14;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(-pw / 2 - 16, -ph / 2 - 16, pw + 32, ph + 16 + 64);
+  ctx.shadowColor = "transparent";
+  photo(ctx, a.garment ?? a.photo, { x: -pw / 2, y: -ph / 2, w: pw, h: ph }, "#f4f1ec", undefined, false);
+  ctx.fillStyle = "#3a332c";
+  ctx.textAlign = "center";
+  fit(ctx, upper(d.words.garment), (s) => mono(s, 500), 22, pw - 20, 12);
+  ctx.fillText(upper(d.words.garment), 0, ph / 2 + 38);
+  ctx.restore();
+  ctx.textAlign = "left";
+
+  let y = H - bottom;
+  const textW = px - P - 36;
+  if (d.offer) {
+    y += story ? 80 : 56;
+    ctx.font = mono(26, 500);
+    ctx.fillStyle = c.accent;
+    ctx.fillText(upper(d.offer), P, y);
+  } else y += story ? 30 : 16;
+  ctx.fillStyle = c.ink;
+  const name = fitWrap(ctx, d.product.trim() || d.words.placeholder, (s) => display(s), story ? 76 : square ? 50 : 60, textW, 2, 36);
+  y += name.size + 14;
+  name.lines.forEach((l, i) => ctx.fillText(l, P, y + i * (name.size + 8)));
+  y += (name.lines.length - 1) * (name.size + 8);
+  const priceSize = story ? 108 : square ? 68 : 84;
+  y = Math.max(y + priceSize + 22, py + ph + 64 + priceSize * 0.9);
+  const pillSize = story ? 36 : 28;
+  ctx.font = sans(pillSize, 700);
+  const ctaW = ctx.measureText(`${d.cta}  →`).width + pillSize * 1.5 + 30;
+  priceLine(ctx, d, P, y, priceSize, W - P * 2 - (story ? 0 : ctaW), c);
+  if (story) pill(ctx, `${d.cta}  →`, P, H - 100 - pillSize * 1.9, pillSize, c.accent, c.onAccent);
+  else pill(ctx, `${d.cta}  →`, W - P, y - pillSize * 1.5, pillSize, c.accent, c.onAccent, "right");
+  return box;
+}
+
 function cover(ctx: Ctx, a: Assets, d: Draft, look: Look, c: Colours, W: number, H: number): Box {
   ctx.fillStyle = c.bg;
   ctx.fillRect(0, 0, W, H);
   const img = a.photo;
   let box: Box;
   if (look.template === "badge") return aiLine(ctx, d, look, sale(ctx, a, d, look, c, W, H));
+  if (look.template === "duo" && a.garment) return aiLine(ctx, d, look, duo(ctx, a, d, look, c, W, H));
   if (look.template === "frame") box = magazine(ctx, img, d, look, c, W, H);
   else if (look.template === "arch") box = arch(ctx, img, d, look, c, W, H);
   else if (look.template === "split") box = split(ctx, img, d, look, c, W, H);

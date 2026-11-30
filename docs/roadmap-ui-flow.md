@@ -114,3 +114,17 @@ not show the three-step line (that page belongs to the model work and was not to
 
 **Still not checked:** sharing several slides on a real phone; Arch and Split at story size; Hindi
 wording by a native speaker; steps C for the other screens (only the post maker was done).
+
+## 7. Design pass, 30 Nov 2026 (third)
+
+- **Duo**, a sixth template: the model photo with the seller's own garment photo pinned on like an
+  instant print. It is the one layout a generic design tool cannot make, because only this app has
+  both photos.
+- **Sand** and **Blush** palettes (seven in all), the earthy tones most shop posts use.
+- **Square Sale** redrawn: the photo card stands beside the headline instead of under it, so the
+  person is no longer cut at the waist.
+- **The template picker shows each template drawn with the seller's own photo and words**, instead
+  of a name and a line of text.
+- Seen in the browser: Duo at 4:5 and 1:1, Sale at 1:1 and 9:16, Arch and Split at 9:16.
+- Not seen: Duo and Magazine at 9:16; Split at 9:16 still leaves the lower part of its colour block
+  empty.

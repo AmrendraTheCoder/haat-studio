@@ -71,6 +71,7 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
   const [garment, setGarment] = useState<HTMLImageElement | null>(null);
   const [fromKit, setFromKit] = useState(false);
   const thumbs = useRef<(HTMLCanvasElement | null)[]>([]);
+  const minis = useRef<Partial<Record<keyof typeof TEMPLATES, HTMLCanvasElement | null>>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [look, setLook] = useState<Look>({ format: "post", template: "panel", palette: "paper", fit: "fill", aiLabel: true });
   const [logo, setLogo] = useState<HTMLImageElement | null>(null);
@@ -267,9 +268,17 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
     const timer = setTimeout(() => canvas.current && paint(canvas.current), 40);
     // The small slide previews are redrawn a little later, so typing stays smooth.
     const later = carousel ? setTimeout(() => slides.forEach((_, i) => thumbs.current[i] && paint(thumbs.current[i]!, i)), 160) : undefined;
+    // Each template drawn small with the seller's own photo and words, so they choose by looking.
+    const picker = setTimeout(() => {
+      for (const t of Object.keys(TEMPLATES) as (keyof typeof TEMPLATES)[]) {
+        const el = minis.current[t];
+        if (el) renderPost(el, assets, draft, { ...look, template: t, format: "square" });
+      }
+    }, 220);
     return () => {
       clearTimeout(timer);
       clearTimeout(later);
+      clearTimeout(picker);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- paint reads exactly these values
   }, [assets, draft, look, carousel, slides, at]);
@@ -575,8 +584,17 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
                   tabIndex={rovingTabIndex(look.template === t, i, true)}
                   onKeyDown={radioKeyDown}
                   onClick={() => setLook((l) => ({ ...l, template: t }))}
-                  className="option min-h-11 px-3 py-2.5 text-left"
+                  className="option min-h-11 p-2 text-left"
                 >
+                  <canvas
+                    ref={(el) => {
+                      minis.current[t] = el;
+                    }}
+                    width={1080}
+                    height={1080}
+                    aria-hidden
+                    className={`mb-2 aspect-square h-auto w-full rounded-md ${img ? "" : "skeleton"}`}
+                  />
                   <span className="block text-sm font-semibold">{T.templates[t].label}</span>
                   <span className="mt-0.5 block text-2xs leading-tight text-ink-3">{T.templates[t].hint}</span>
                 </button>

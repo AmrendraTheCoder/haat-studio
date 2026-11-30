@@ -34,7 +34,7 @@ src/components/site/          wordmark, nav, footer, scallop, ticker (Haat look 
 src/components/shared/        BeforeAfter slider, Placeholder
 src/components/studio/        StudioApp (state machine), Steps, ResultStep, Pipeline, parts
 src/lib/llm/        completeJSON(): the only text-AI call site — provider chain, JSON extraction, zod validation
-src/lib/posts/      spec.ts (shared schema, templates, palettes, carousel slides), render.ts (canvas, browser-only: 5 templates + carousel slides), zip.ts (store-only .zip for carousels), caption.ts
+src/lib/posts/      spec.ts (shared schema, templates, palettes, carousel slides), render.ts (canvas, browser-only: 6 templates + carousel slides), zip.ts (store-only .zip for carousels), caption.ts
 src/lib/research/   schema.ts (shared), build.ts (prompt, calculated economics + moments, template fallback, storage)
 src/lib/market/     engines.ts (price band, SEO title, hashtags, positioning: port of analysis/market.py), catalogue.ts (loads MARKET_FILE)
 src/lib/guard.ts    requirePasscode() for every creating route (STUDIO_PASSCODE)

@@ -22,6 +22,7 @@ export const TEMPLATES = {
   frame: { label: "Magazine", hint: "Quiet border, shop name on top" },
   arch: { label: "Arch", hint: "Photo in an arched window" },
   split: { label: "Split", hint: "Photo beside a bold colour block" },
+  duo: { label: "Duo", hint: "Model photo with your garment photo pinned on" },
 } as const;
 export type Template = keyof typeof TEMPLATES;
 
@@ -30,6 +31,8 @@ export const PALETTES = {
   ink: { label: "Ink", bg: "#17130f", panel: "#221d17", ink: "#f4ecd9", soft: "#b9ad97", accent: "#e9b949", onAccent: "#17130f" },
   festive: { label: "Festive", bg: "#4a0f22", panel: "#5c1529", ink: "#fbe9c6", soft: "#e2c08a", accent: "#e7b75f", onAccent: "#4a0f22" },
   indigo: { label: "Indigo", bg: "#1c2550", panel: "#263064", ink: "#f3ecd8", soft: "#b4bcdf", accent: "#f0a63a", onAccent: "#1c2550" },
+  sand: { label: "Sand", bg: "#e8ddcd", panel: "#f5eee3", ink: "#2a2019", soft: "#7b6a5b", accent: "#8a5636", onAccent: "#fbf4ea" },
+  blush: { label: "Blush", bg: "#f3dbd8", panel: "#fbeeec", ink: "#3a1e24", soft: "#8a5a61", accent: "#ad4058", onAccent: "#fff5f3" },
   sage: { label: "Sage", bg: "#e2e8da", panel: "#f0f3ea", ink: "#1e2a21", soft: "#536357", accent: "#2f6b4f", onAccent: "#f4f7ef" },
 } as const;
 export type Palette = keyof typeof PALETTES;

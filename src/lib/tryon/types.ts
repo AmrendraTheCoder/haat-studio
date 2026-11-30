@@ -28,6 +28,22 @@ export interface TryOnInput {
   garment: Buffer;
   person: Buffer;
   settings: TryOnSettings;
+  /**
+   * Masked mode: repaint only the region of the chosen category (FASHN's human parser finds it),
+   * instead of letting the model decide what to replace (segmentation-free). See maskedFor().
+   */
+  masked?: boolean;
+}
+
+/**
+ * When to use masked mode. Segmentation-free lets the model replace whatever it thinks the old
+ * outfit is: a top put on a model wearing a dress came back as a full-length dress. Masked mode
+ * keeps the change to the top (or bottom) region. The LoRA adapter was trained on pairs prepared
+ * in masked mode, so the tuned AI always uses it.
+ */
+export function maskedFor(category: TryOnSettings["category"], model: "base" | "tuned", wearing?: "separates" | "one-piece"): boolean {
+  if (model === "tuned") return true;
+  return category !== "one-pieces" && wearing === "one-piece";
 }
 
 export type EngineEvent =
@@ -115,6 +131,8 @@ export interface ResultMeta {
   quality?: OutputQuality;
   /** Present on results from the LoRA-adapted model: the variant and the adapter's run name. */
   model?: { variant: ModelChoice; adapter?: string };
+  /** Made in masked mode (only the category's region repainted). */
+  masked?: boolean;
 }
 
 /**

@@ -207,3 +207,41 @@ describe("FASHN Space busy refusals", () => {
     expect(calls).toBe(1);
   });
 });
+
+describe("masked mode (replace only the garment's region)", () => {
+  it("is used for the tuned AI always, and for separates on a model in a one-piece", async () => {
+    const { maskedFor } = await import("@/lib/tryon/types");
+    expect(maskedFor("tops", "tuned", "separates")).toBe(true);
+    expect(maskedFor("tops", "base", "one-piece")).toBe(true);
+    expect(maskedFor("bottoms", "base", "one-piece")).toBe(true);
+    expect(maskedFor("one-pieces", "base", "one-piece")).toBe(false);
+    expect(maskedFor("tops", "base", "separates")).toBe(false);
+    expect(maskedFor("tops", "base", undefined)).toBe(false);
+  });
+
+  it("gives masked results their own cache keys and records the mode", async () => {
+    const e = fake("fashn-space", { variant: "base" });
+    let seen: unknown;
+    e.run = (input, onEvent) => ((seen = input), onEvent({ type: "running", etaSeconds: 1 }), Promise.resolve(png));
+    const studio = createStudio({ engines: () => [e], store: memoryStore(), timeoutMs: 1000 });
+    const a = studio.start(request());
+    const b = studio.start(request({ masked: true }));
+    expect(a.key).not.toBe(b.key);
+    const end = await b.done;
+    expect((seen as { masked?: boolean }).masked).toBe(true);
+    if (end.type === "done") expect(end.result.masked).toBe(true);
+  });
+
+  it("passes --masked to the local sampler", async () => {
+    let args: string[] = [];
+    const spawn = (_cmd: string, a: string[]) => {
+      args = a;
+      const child = Object.assign(new EventEmitter(), { stdout: Object.assign(new EventEmitter(), { resume: () => {} }), stderr: new EventEmitter(), kill: () => true }) as unknown as ChildProcess;
+      setTimeout(() => (writeFileSync(a[a.indexOf("--out") + 1], png), child.emit("close", 0, null)), 5);
+      return child;
+    };
+    const e = localLora({ root: "/proj", python: "py", adapter: "a/b/c.safetensors", exists: () => true, spawn });
+    await e.run({ garment: Buffer.from("g"), person: Buffer.from("p"), settings, masked: true }, () => {}, new AbortController().signal);
+    expect(args).toContain("--masked");
+  });
+});

@@ -3,7 +3,8 @@ import { requirePasscode } from "@/lib/guard";
 import { readPreset, studio } from "@/lib/tryon";
 import { InputError, prepareImage } from "@/lib/tryon/image";
 import { streamJob } from "@/lib/tryon/stream";
-import { MODEL_CHOICES, settingsSchema, type ModelChoice } from "@/lib/tryon/types";
+import { MODEL_CHOICES, maskedFor, settingsSchema, type ModelChoice } from "@/lib/tryon/types";
+import { PRESETS } from "@/lib/presets";
 
 // A cold Space plus a queue can take minutes. Honoured by hosts that read it.
 export const maxDuration = 300;
@@ -77,6 +78,9 @@ export async function POST(request: Request) {
     settings: settings.data,
     prep: { garment: garment.info, person: person.info },
     model,
+    // What the preset model wears decides the mode; for an uploaded model we don't know, so the
+    // standard AI keeps FASHN's default (the tuned AI is always masked).
+    masked: maskedFor(settings.data.category, model, uploadedPerson ? undefined : PRESETS.find((p) => p.id === presetId)?.wearing),
   });
   return streamJob(job);
 }

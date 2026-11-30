@@ -8,6 +8,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { modelAvailability, readPreset, studio } from "../src/lib/tryon";
 import { prepareImage } from "../src/lib/tryon/image";
+import { maskedFor } from "../src/lib/tryon/types";
+import { PRESETS } from "../src/lib/presets";
 
 const garmentFile = process.argv[2] ?? path.join("public", "samples", "black-tee.jpg");
 const presetId = process.argv[3] ?? "standing-men";
@@ -21,7 +23,10 @@ const person = await readPreset(presetId);
 if (!person) throw new Error(`preset ${presetId} missing; run npm run setup`);
 const [g, p] = await Promise.all([prepareImage(await readFile(garmentFile), "garment"), prepareImage(person, "model")]);
 const t0 = Date.now();
-const job = studio().start({ garment: g.bytes, person: p.bytes, personId: presetId, settings: { category: "tops", photoType: "flat-lay", quality: "fast", seed: 42 }, model: "tuned" });
+const job = studio().start({
+  garment: g.bytes, person: p.bytes, personId: presetId, settings: { category: "tops", photoType: "flat-lay", quality: "fast", seed: 42 }, model: "tuned",
+  masked: maskedFor("tops", "tuned", PRESETS.find((x) => x.id === presetId)?.wearing),
+});
 job.subscribe((e) => console.log(`${((Date.now() - t0) / 1000).toFixed(0)}s`, JSON.stringify(e).slice(0, 300)));
 const end = await job.done;
 process.exit(end.type === "done" ? 0 : 1);

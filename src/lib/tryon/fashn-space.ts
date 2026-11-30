@@ -92,7 +92,7 @@ export function fashnSpace(token = env().HF_TOKEN, space = FASHN_SPACE, retrySec
         num_timesteps: QUALITY_STEPS[input.settings.quality],
         guidance_scale: 1.5,
         seed: input.settings.seed,
-        segmentation_free: true,
+        segmentation_free: !input.masked,
       } satisfies Record<(typeof FASHN_PARAMETERS)[number], unknown>);
 
       // Cancelling frees our place in the Space's queue; without it a

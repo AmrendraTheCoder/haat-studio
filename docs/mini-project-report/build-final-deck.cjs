@@ -138,7 +138,7 @@ const content = (sec, kick, title) => {
   const files = {
     ba: `${shots}/shot-beforeafter.png`, saved: `${shots}/shot-saved.png`, sheet: R("ml/data/pairs/pairs-sheet.jpg"), skirt: R("docs/btp-report/figures/skirt-on-separates.jpg"),
     uiReview: R("docs/btp-report/figures/ui/studio-review.png"), uiResult: R("docs/btp-report/figures/ui/studio-result.png"),
-    strips: FIG("lora_strips.jpg"), palettes: FIG("palettes.png"),
+    strips: FIG("lora_strips.jpg"), palettes: FIG("palettes.png"), outfit: FIG("outfit_fix.jpg"),
   };
   for (const f of Object.values(files)) if (fs.existsSync(f)) sizes[f] = await sharp(f).metadata();
   const lm = (D.lora && D.lora.metrics) || {};
@@ -308,7 +308,7 @@ const content = (sec, kick, title) => {
 
   // 9 serving
   s = content("What we built", "Serving the model", `One entry point, cheapest check first: a new photo takes ${V.MedTotal} s`);
-  const st5 = [["Make the key", "hash of both photos and the settings"], ["Already running?", "join that job: no second GPU run"], ["Already saved?", `answer in ${V.CacheMs} ms, no GPU`], ["GPU lock", "one generation at a time"], ["Engine chain", "errors sorted by kind; next engine on failure"]];
+  const st5 = [["Make the key", "hash of both photos and the settings"], ["Already running?", "join that job: no second GPU run"], ["Already saved?", `answer in ${V.CacheMs} ms, no GPU`], ["GPU lock", "one generation at a time"], ["Engine chain", "FASHN's Space, its public copies, then this computer"]];
   st5.forEach(([hd, sub], i) => {
     const y = 1.85 + i * 0.98;
     card(s, MX, y, 4.75, 0.85, i === 2 ? C.text1 : C.background1, i === 2 ? null : H.accent6);
@@ -336,6 +336,27 @@ const content = (sec, kick, title) => {
   });
   source(s, "Source: cache time measured over 25 look-ups; data/gpu-quota.json; src/lib/quota.ts.");
   s.addNotes("The cache answers a repeat request in a third of a millisecond. The quota: each call must have 60 seconds free to start and uses about 26. By time the day allows 10 photos, but Hugging Face also has an unpublished run limit; it refused our ninth photo, and the app learned the limit from that message.");
+
+  // 10b when the free GPU is full
+  s = content("What we built", "When the free GPU is full", "FASHN's queue full? The app uses a copy, then the laptop");
+  const fb = [["FASHN's Space", "the official demo; its queue held 30 jobs and refused new ones", C.accent4, "full"],
+    ["Public copies", "merve, Nymbo, hmajid2301: same model, same API, empty queues", C.accent2, "used"],
+    ["This computer", "local-fashn: the same model at half size, no quota", C.accent1, "last resort"]];
+  fb.forEach(([hd, sub, col, tag], i) => {
+    const x = MX + i * 4.08, w = 3.85;
+    card(s, x, 1.85, w, 2.3);
+    badge(s, i + 1, x + 0.3, 2.1, 0.5, col, 15);
+    chip(s, tag, x + w - 1.45, 2.18, 1.2, col, C.background1, 11);
+    text(s, hd, { x: x + 0.3, y: 2.75, w: w - 0.6, h: 0.45, fontSize: 18, bold: true, fontFace: "Cambria" });
+    text(s, sub, { x: x + 0.3, y: 3.25, w: w - 0.6, h: 0.85, fontSize: 14, color: C.text2 });
+    if (i < 2) arrowR(s, x + w + 0.03, 2.9);
+  });
+  stat(s, `${V.OutfitSec || 33} s`, "a photo from the laptop through a public copy, while FASHN's queue was still full", MX, 4.4, 3.95, 2.35, C.accent2, 36);
+  stat(s, "≈30 s", "a photo on the live site after the change", MX + 4.1, 4.4, 3.95, 2.35, C.accent1, 36);
+  card(s, MX + 8.2, 4.4, CW - 8.2, 2.35, C.text1, null);
+  text(s, [{ text: "Rules", options: { bold: true, color: C.accent3, breakLine: true } }, { text: "Full or down: next copy at once. All full: wait 15, 30, 45 s. Quota refused: stop, because every copy spends the same token's quota.", options: { color: C.background1 } }], { x: MX + 8.5, y: 4.55, w: CW - 8.8, h: 2.1, fontSize: 14 });
+  source(s, "Checked 30 Nov 2026 with the Spaces' own queue status. Code: src/lib/tryon/fashn-space.ts. Report section 3.5.");
+  s.addNotes("On 30 November every photo failed, from the website and from the laptop, because FASHN's free Space had a full queue and refused new jobs. Three public copies run the same model with the same API and had empty queues, so the app now moves to them immediately, and as a last resort runs the model on the laptop itself. The quota is per token, so using a copy costs the same.");
 
   // ============================================================ section 3: LoRA
   addSection("Adapting the model");
@@ -549,6 +570,20 @@ const content = (sec, kick, title) => {
   source(s, "Source: docs/eval-2026-10-26-baseline.md (balanced, 30 steps, seed 42). Report section 7.3.");
   s.addNotes("Tops are strong: the logo tee scored 30 of 30 with the letters exact. The skirt failed on a model in a dress and scored 29 on a model in separates. That improvement came from the system, not from training.");
 
+  // 20b no invented outfits
+  if (sizes[files.outfit]) {
+    s = content("Checking every photo", "The dress lesson, for tops", "A top on a model in a dress: now ruled out");
+    const ih = img(s, files.outfit, MX, 1.85, CW, "Garment; became a dress; invented skirt; correct on a model in separates", 3.3);
+    const labels = [["The garment", C.text2], ["On a dress: became a dress", C.accent1], ["Masked: invented a skirt", C.accent3], ["Separates: top only", C.accent2]];
+    // four equal panels: centre each caption under its own panel
+    const m = sizes[files.outfit], iw = (ih * m.width) / m.height, ix = MX + (CW - iw) / 2, pw = iw / 4;
+    labels.forEach(([l, col], i) => text(s, l, { x: ix + i * pw - 0.2, y: 1.85 + ih + 0.12, w: pw + 0.4, h: 0.35, fontSize: 13, bold: true, color: col, align: "center" }));
+    card(s, MX, 1.85 + ih + 0.65, CW, 6.75 - (1.85 + ih + 0.65), C.text1, null);
+    text(s, [{ text: "The fix: ", options: { bold: true, color: C.accent3 } }, { text: "a top or bottom needs a model in separates. Choosing one switches the model by itself; picking the dress model anyway blocks Review with the reason. The Haat-tuned AI always repaints only the garment's region, as it was trained.", options: { color: C.background1 } }], { x: MX + 0.3, y: 1.85 + ih + 0.65, w: CW - 0.6, h: 6.75 - (1.85 + ih + 0.65), fontSize: 15, valign: "middle" });
+    source(s, "Real results from data/results (30 Nov 2026). Code: blocksOutfit() and presetFor() in src/lib/ui/catalogue.ts. Report section 7.3.");
+    s.addNotes("The skirt lesson came back for tops. On the model in a dress, the blouse became a full dress; in masked mode the AI invented a skirt below it. There is no right answer, because there is nothing separate to replace, so the app now rules it out and picks a model in separates. On that model only the top changes.");
+  }
+
   // ============================================================ section 5: market
   if (D.market) {
     addSection("Market engines");
@@ -638,7 +673,7 @@ const content = (sec, kick, title) => {
   stat(s, tunedSec, "one Haat-tuned photo through the app on the 8 GB laptop, all guardrails passed", MX, 3.5, 3.85, 1.75, C.accent1, 34);
   stat(s, "4.8 GB", "peak memory at half size, the size the adapter was trained and tested at (full size ran out of memory)", MX + 4.08, 3.5, 3.85, 1.75, C.accent2, 34);
   stat(s, "0", "free-GPU quota used: the tuned AI runs on the seller's own computer", MX + 8.16, 3.5, CW - 8.16, 1.75, C.text1, 34);
-  text(s, [{ text: "Same rules as Standard: ", options: { bold: true } }, { text: "cache, job sharing, the GPU lock and the five guardrails are unchanged. Tuned photos get their own cache keys and a Haat-tuned badge. A hosted engine (fashn-lora-space) is written and waits for a GPU Space.", options: { color: C.text2 } }], { x: MX, y: 5.5, w: CW, h: 1.2, fontSize: 15 });
+  text(s, [{ text: "Same rules as Standard: ", options: { bold: true } }, { text: "cache, job sharing, the GPU lock and the five guardrails are unchanged. The tuned AI repaints only the garment's region, as it was trained. Tuned photos get their own cache keys and a badge. A hosted engine is written and waits for a GPU Space.", options: { color: C.text2 } }], { x: MX, y: 5.5, w: CW, h: 1.2, fontSize: 15 });
   source(s, "Code: src/lib/tryon/local-lora.ts (calls ml/scripts/sample.py with --lora and --scale 0.5), studio.ts. Report section 5.9.");
   s.addNotes("This is the integration the project promised. The seller picks Standard or Haat-tuned on the model step. Haat-tuned runs our LoRA adapter on the seller's own laptop through the same script the evaluation used, at the resolution it was tested at, in about a minute, without spending any free GPU quota. Everything else in the pipeline stays exactly the same.");
 

@@ -94,6 +94,15 @@ White tiered skirt & T-shirt and shorts & 29/30 & dot pattern and waistband kept
 \label{fig:skirt}
 \end{figure}
 
+\paragraph{The dress lesson, for tops} The same mistake returned with the Haat-tuned AI. A red embroidered blouse on the model in a dress came back as a full-length red dress, and so did a plain red T-shirt (Figure~\ref{fig:outfit}b). In segmentation-free mode the model decides what to replace, and on a dress it replaced the whole dress. Masked mode, where FASHN's human parser marks the region to repaint, kept the blouse a blouse, but the region of a dress covers the legs too, so the model invented a red skirt below it (Figure~\ref{fig:outfit}c). There is no correct answer: a top on a model wearing a dress has nothing separate to replace. The application therefore rules the combination out. The dress preset now suits only one-pieces; choosing a top or a bottom switches to a model wearing separates by itself, and picking the dress model anyway blocks the Review step with the reason. Separately, the Haat-tuned AI now always runs in masked mode, because the training pairs were prepared that way (Section~\ref{sec:pairs}), and the standard AI uses masked mode for a top or bottom on a model in a one-piece. On a model in separates the same blouse replaced only the top and left the denim shorts untouched, and passed every output check (Figure~\ref{fig:outfit}d).
+
+\IfFileExists{generated/fig/outfit_fix.jpg}{\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{outfit_fix.jpg}
+\caption{(a) The garment. (b) On the model in a dress, segmentation-free: the blouse became a dress. (c) Masked mode on the same model: a skirt was invented. (d) On a model wearing separates: only the top is replaced, the application's behaviour now.}
+\label{fig:outfit}
+\end{figure}}{}
+
 \section{Checks on the Real Weights (E1--E3)}
 
 \paragraph{E1: our inference code equals FASHN's} With our loader, our chunked attention and our float32 rotary embeddings, the output of the full pipeline differs from FASHN's own pipeline by a mean of \vEquivDiff{} out of 255 (PSNR 148~dB, numerically identical).

@@ -100,9 +100,9 @@ Figure~\ref{fig:studio} shows the decisions inside the entry point. They are ord
 
 \section{Engines and Errors}
 
-An engine is anything that can perform a try-on. Every engine implements one small interface: an identifier, whether it is configured, and a \texttt{run()} function that reports progress events and returns image bytes. Adding an engine, such as a paid API or our own GPU serving the adapted model, means adding one file and one line to a registry. Today there are two: \texttt{fashn-space}, which sends the job to FASHN's official Hugging Face Space through the Gradio client~\cite{gradio}, and \texttt{echo}, a labelled test engine that returns the model photograph unchanged and is kept in a separate cache namespace so that a test image can never be served as a real one.
+An engine is anything that can perform a try-on. Every engine implements one small interface: an identifier, whether it is configured, and a \texttt{run()} function that reports progress events and returns image bytes. Adding an engine, such as a paid API or our own GPU serving the adapted model, means adding one file and one line to a registry. Today there are five: \texttt{fashn-space}, which sends the job through the Gradio client~\cite{gradio} to FASHN's official Hugging Face Space or, when that is full, to a public copy of it; \texttt{local-fashn}, the same model on the seller's own computer; \texttt{local-lora} and \texttt{fashn-lora-space}, the Haat-tuned AI (Section~\ref{sec:integration}); and \texttt{echo}, a labelled test engine that returns the model photograph unchanged and is kept in a separate cache namespace so that a test image can never be served as a real one.
 
-The free Space returns no error codes, only messages, so \texttt{classify()} reads the wording and assigns one of five kinds (Table~\ref{tab:errors}). It even reads the refill time from messages such as ``Try again in 0:13:21''.
+The free Space returns no error codes, only messages, so \texttt{classify()} reads the wording and assigns one of five kinds (Table~\ref{tab:errors}, where a full queue is shown as its own row because it is handled differently). It even reads the refill time from messages such as ``Try again in 0:13:21''.
 
 \begin{table}[!htbp]
 \centering
@@ -116,13 +116,16 @@ The free Space returns no error codes, only messages, so \texttt{classify()} rea
 input & unreadable photograph & stop: every engine would reject it\\
 quota & ``exceeded your ZeroGPU runs limit'' & record the refusal, try the next engine\\
 timeout & no result within 240~s & cancel our queue place, try the next\\
-unavailable & ``no GPU was available'', Space asleep & try the next engine\\
+unavailable & ``no GPU was available'', Space asleep & try the next copy of the Space, then the next engine\\
+busy & ``This application is currently busy'' (queue full) & try the next copy at once; wait 15, 30, 45~s only when all are full\\
 unknown & anything else & try the next engine\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 Each generation gets 240~seconds. On a timeout the engine cancels its place in the Space's queue; otherwise a request the seller has given up on would still be run later and spend quota. Every attempt is recorded, not only the last, and \texttt{explain()} turns the list into one sentence the seller can act on, for example: \emph{``Today's free GPU quota is used up. It refills in about 14 min.''}
+
+\paragraph{When the free GPU is full} On 30 November every request, from the deployed site and from the laptop alike, failed within two seconds with ``This application is currently busy''. FASHN's Space was running, but its queue held 30 jobs, the point at which Gradio refuses new ones; the laptop failed too because its standard engine also calls that Space. Three public copies of the Space run the same model with the same \texttt{/try\_on} interface on ZeroGPU (\texttt{merve}, \texttt{Nymbo} and \texttt{hmajid2301}), and their queues were empty. The FASHN engine now tries FASHN's Space first and moves to the next copy straight away when a Space is full or down; only when every copy is full does it wait 15, 30 and 45~s and try again, shown to the seller as ``waiting for a free GPU''. A quota refusal stops at once, because ZeroGPU quota belongs to the caller's token and every copy would spend the same. On a computer with the training kit installed, a last engine, \texttt{local-fashn}, runs the standard model on the machine itself at half size. With these changes a photograph was made from the laptop in \ifOutfit\vOutfitSec{}\else 33\fi~s through a public copy while FASHN's queue was still full, and the deployed site made one in about 30~s.
 
 \section{The Cache Key and Storage}
 \label{sec:cache}

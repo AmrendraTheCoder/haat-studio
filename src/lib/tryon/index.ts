@@ -6,7 +6,8 @@ import { PRESETS } from "@/lib/presets";
 import { echo } from "./echo";
 import { fashnLoraSpace, fashnSpace } from "./fashn-space";
 import { localFashn, localLora } from "./local-lora";
-import { diskStore } from "./store";
+import { blobStore, diskStore } from "./store";
+import { storesInBlob } from "@/lib/blob";
 import { TEST_ENGINES } from "@/lib/engines";
 import { gpuLedger } from "./quota-ledger";
 import { createStudio, type Studio } from "./studio";
@@ -35,7 +36,9 @@ export function enginesFromEnv(): Engine[] {
 
 // resolve, not join: an absolute DATA_DIR must stay absolute rather than nest under the project.
 export const resultsDir = () => path.resolve(process.cwd(), env().DATA_DIR, "results");
-export const store = () => diskStore(resultsDir());
+// On Vercel each request may run on another instance with its own /tmp, so results go to the
+// connected Blob store there; a laptop or a Docker host keeps them on disk (lib/blob.ts).
+export const store = () => (storesInBlob() ? blobStore() : diskStore(resultsDir()));
 
 /** What the studio can offer for each model choice, for the model picker. Never throws. */
 export function modelAvailability(): Record<"base" | "tuned", { available: boolean; engine?: string; adapter?: string; local?: boolean; reason?: string }> {

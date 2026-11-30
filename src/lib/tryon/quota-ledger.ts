@@ -1,4 +1,5 @@
 import { readFile, rename, writeFile, mkdir } from "node:fs/promises";
+import { blobReadJSON, blobWriteJSON, storesInBlob } from "@/lib/blob";
 import path from "node:path";
 import { TEST_ENGINES } from "@/lib/engines";
 import { env } from "@/lib/env";
@@ -27,7 +28,9 @@ async function seed(store: ResultStore, now: number): Promise<Ledger> {
 
 async function read(store: ResultStore, now: number): Promise<Ledger> {
   try {
-    const l = JSON.parse(await readFile(file(), "utf8")) as Ledger;
+    const l = storesInBlob()
+      ? ((await blobReadJSON<Ledger>("gpu-quota.json")) ?? (() => { throw new Error("no ledger yet"); })())
+      : (JSON.parse(await readFile(file(), "utf8")) as Ledger);
     // Refusals saved before `kind` existed: re-read their message.
     return l.refusal && !l.refusal.kind ? learnFromRefusal(l, parseRefusal(l.refusal.message, l.refusal.at)) : l;
   } catch {
@@ -38,6 +41,7 @@ async function read(store: ResultStore, now: number): Promise<Ledger> {
 }
 
 async function write(l: Ledger) {
+  if (storesInBlob()) return blobWriteJSON("gpu-quota.json", l);
   await mkdir(path.dirname(file()), { recursive: true });
   await writeFile(`${file()}.tmp`, JSON.stringify(l, null, 2));
   await rename(`${file()}.tmp`, file());

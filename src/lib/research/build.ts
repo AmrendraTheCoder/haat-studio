@@ -4,6 +4,7 @@ import path from "node:path";
 import { env } from "@/lib/env";
 import { completeJSON, LlmUnavailable, type Candidate } from "@/lib/llm";
 import { loadCatalogue } from "@/lib/market/catalogue";
+import { blobReadJSON, blobWriteJSON, storesInBlob } from "@/lib/blob";
 import { marketPlan, type Catalogue, type MarketPlan } from "@/lib/market/engines";
 import { CATEGORIES, CHANNELS, GOALS, REPORT_ID, findingsSchema, type Answers, type Economics, type EconomicsWarning, type Findings, type Moment, type Report } from "./schema";
 
@@ -212,6 +213,7 @@ function templateFindingsHi(a: Answers): Findings {
 const dir = () => path.resolve(process.cwd(), env().DATA_DIR, "research");
 
 export async function saveReport(r: Report) {
+  if (storesInBlob()) return blobWriteJSON(`research/${r.id}.json`, r);
   await mkdir(dir(), { recursive: true });
   const file = path.join(dir(), `${r.id}.json`);
   await writeFile(`${file}.tmp`, JSON.stringify(r, null, 2));
@@ -220,6 +222,7 @@ export async function saveReport(r: Report) {
 
 export async function readReport(id: string): Promise<Report | null> {
   if (!REPORT_ID.test(id)) return null;
+  if (storesInBlob()) return blobReadJSON<Report>(`research/${id}.json`);
   try {
     return JSON.parse(await readFile(path.join(dir(), `${id}.json`), "utf8")) as Report;
   } catch {

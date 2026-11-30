@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { blobList, blobRead, blobReadJSON, blobWrite, blobWriteJSON } from "@/lib/blob";
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { TEST_ENGINES } from "@/lib/engines";
@@ -120,6 +121,53 @@ export function diskStore(root: string): ResultStore {
       const tmp = `${featuredFile}.${process.pid}.tmp`;
       await writeFile(tmp, JSON.stringify(keys, null, 2));
       await rename(tmp, featuredFile);
+      return keys;
+    },
+  };
+}
+
+/**
+ * The same layout as diskStore, in a private Vercel Blob store: results/<key>/<file>, with
+ * meta.json written last so a half-saved result is never found. Used on Vercel (see lib/blob.ts).
+ */
+export function blobStore(): ResultStore {
+  const at = (key: string, file: string) => {
+    if (!KEY.test(key)) throw new Error(`invalid result key: ${key}`);
+    return `results/${key}/${file}`;
+  };
+  const readMeta = (key: string) => (KEY.test(key) ? blobReadJSON<ResultMeta>(at(key, "meta.json")) : Promise.resolve(null));
+  async function readFeatured(): Promise<string[]> {
+    const keys = (await blobReadJSON<string[]>("results/featured.json")) ?? [];
+    const present = await Promise.all(keys.filter((k) => KEY.test(k)).map(async (k) => ((await readMeta(k)) ? k : null)));
+    return present.filter((k): k is string => k !== null);
+  }
+  const TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", json: "application/json" };
+  return {
+    find: readMeta,
+    async save(meta, files) {
+      await Promise.all(RESULT_FILES.map((name) => blobWrite(at(meta.key, name), files[name], TYPES[name.split(".").pop()!] ?? "application/octet-stream")));
+      await blobWriteJSON(at(meta.key, "meta.json"), meta);
+    },
+    async list(limit) {
+      const folders = await blobList("results/", true);
+      const keys = folders.map((f) => f.replace(/^results\//, "").replace(/\/$/, "")).filter((k) => KEY.test(k));
+      const metas = await Promise.all(keys.map(readMeta));
+      return metas
+        .filter((m): m is ResultMeta => m !== null)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, limit);
+    },
+    async read(key, file) {
+      if (!RESULT_FILES.includes(file) || !KEY.test(key)) return null;
+      return blobRead(at(key, file));
+    },
+    featured: readFeatured,
+    async setFeatured(key, on) {
+      const meta = await readMeta(key);
+      if (on && !meta) throw new Error(`no result ${key}`);
+      if (on && TEST_ENGINES.has(meta!.engine)) throw new Error("test-engine results can't be featured");
+      const keys = nextFeatured(await readFeatured(), key, on);
+      await blobWriteJSON("results/featured.json", keys);
       return keys;
     },
   };

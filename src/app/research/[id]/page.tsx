@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ListingKit } from "@/components/research/ListingKit";
+import { SalesLog } from "@/components/research/SalesLog";
 import { CopyButton, PrintButton, UseForPosts } from "@/components/research/ReportActions";
 import { AppShell } from "@/components/site/AppShell";
 import { inr } from "@/lib/posts/spec";
@@ -187,6 +188,7 @@ export default async function ReportPage({ params }: PageProps<"/research/[id]">
             platform={report.market.category.label.match(/\((.*)\)/)?.[1] ?? "marketplace"}
           />
         )}
+        {report.market && <SalesLog reportId={report.id} band={report.market.pricing.band} floor={report.market.pricing.floorFor30} />}
 
         <section className="mt-8">
           <h2 className="text-xl font-semibold tracking-tight">{R.weekPosts}</h2>

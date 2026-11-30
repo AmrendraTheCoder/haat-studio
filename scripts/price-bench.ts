@@ -99,7 +99,12 @@ const result = {
   all: arms(rows),
   rated: arms(rows.filter((r) => r.rated)),
   byCategory: Object.fromEntries(Object.keys(hold.categories).map((t) => [t, arms(rows.filter((r) => r.type === t))])),
-  confidence: { counts: Object.fromEntries(Object.entries(byConfidence).map(([k, v]) => [k, v.listings])), byLevel: byConfidence },
+  confidence: {
+    counts: Object.fromEntries(Object.entries(byConfidence).map(([k, v]) => [k, v.listings])),
+    byLevel: byConfidence,
+    // high confidence comes mostly from categories whose prices are narrow, so it is shown per category
+    byCategory: Object.fromEntries(Object.keys(hold.categories).map((t) => [t, Object.fromEntries((["high", "medium", "low"] as const).map((l) => [l, rows.filter((r) => r.type === t && r.cur.confidence === l).length]))])),
+  },
   segment: { allMatched: rows.filter((r) => r.cur.segment.dropped.length === 0).length, droppedOnlyColour: rows.filter((r) => r.cur.segment.dropped.length && r.cur.segment.dropped.every((d) => d === "colour")).length, wholeCategory: rows.filter((r) => r.cur.segment.matched.length === 0).length },
   demandPeak: peak,
   effects: { stated: effectChecks.length, checkable: checkable.length, sameDirection: agree, checks: checkable },

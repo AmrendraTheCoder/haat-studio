@@ -661,6 +661,80 @@ if all(_dirs):
     _m = json.load(open(os.path.join(_dirs[2], "meta.json")))
     val("OutfitSec", f"{_m['totalMs'] / 1000:.0f}")
 
+# ------------------------------------------------------------------ market benchmark (scripts/*-bench.ts, docs/market-benchmark.md)
+RES = lambda n: load("docs/mini-project-report/results", f"{n}.json")  # noqa: E731
+mb, pb, phb, kb, gb = RES("market-bench-v1"), RES("price-bench"), RES("photo-bench"), RES("kit-bench"), RES("geo-bench")
+mbc = RES("market-bench-current")
+V["ifMarketBench"] = mb is not None and pb is not None
+
+
+def _n(v, nd):
+    return f"{v:.{nd}f}".replace("-", r"\textminus{}")
+
+
+def pc(x, nd=1):
+    """A share or rate (0-1) as a percentage, no sign: '53.5'."""
+    return _n(100 * x["mean"], nd) if x else "--"
+
+
+def pci(x, nd=1, unit=r"\%"):
+    """With its 95% interval, kept on one line: '3.4% [1.8, 5.3]'; unit '' for differences in points."""
+    return rf"\mbox{{{_n(100 * x['mean'], nd)}{unit} [{_n(100 * x['ci'][0], nd)}, {_n(100 * x['ci'][1], nd)}]}}" if x else "--"
+
+
+if V["ifMarketBench"]:
+    A = mb["all"]["arms"]
+    val("MbN", f"{mb['split']['listings']:,}")
+    val("MbBrands", f"{sum(c['heldOutBrands'] for c in mb['split']['perCategory'].values()):,}")
+    val("MbRated", f"{mb['rated']['arms']['engine']['listings']:,}")
+    val("MbModel", tex(mb["model"]))
+    for arm, p_ in (("engine", "E"), ("grounded", "G"), ("ungrounded", "U")):
+        for k, n_ in (("inside", "In"), ("centred15", "Cen"), ("ape", "Ape"), ("relWidth", "Wid"), ("tierHit", "Tier"), ("recall", "Rec"), ("onProduct", "OnP")):
+            val(f"Mb{p_}{n_}", pc(A[arm].get(k)))
+    val("MbGInv", pc(A["grounded"]["invented"])); val("MbUInvP", pc(A["ungrounded"]["invented"])); val("MbUInv", pci(A["ungrounded"]["invented"]))
+    D_ = mb["all"]["differences"]
+    val("MbDApe", pci(D_["engine-ungrounded.ape"], unit="")); val("MbDCen", pci(D_["engine-ungrounded.centred15"], unit="")); val("MbDOnP", pci(D_["engine-ungrounded.onProduct"], unit=""))
+    val("MbDApeRated", pci(mb["rated"]["differences"]["engine-ungrounded.ape"], unit=""))
+    val("MbCopied", "every" if D_["grounded-engine.ape"]["mean"] == 0 and D_["grounded-engine.ape"]["ci"] == [0, 0] else "most")
+    # price engine, Milestone 1 against current (scripts/price-bench.ts)
+    P_ = pb["all"]
+    val("PbVApe", pc(P_["v1"]["ape"])); val("PbCApe", pc(P_["current"]["ape"])); val("PbDApe", pci(P_["currentMinusV1"]["ape"], unit=""))
+    val("PbDApeRated", pci(pb["rated"]["currentMinusV1"]["ape"], unit=""))
+    val("PbCompV", f"{round(P_['v1']['comparablesMedian']):,}"); val("PbCompC", f"{round(P_['current']['comparablesMedian']):,}")
+    cl = pb["confidence"]
+    val("PbHighN", cl["counts"]["high"]); val("PbMedN", cl["counts"]["medium"]); val("PbLowN", cl["counts"]["low"])
+    val("PbHighApe", pci(cl["byLevel"]["high"]["ape"])); val("PbMedApe", pci(cl["byLevel"]["medium"]["ape"]))
+    val("PbHighKurta", cl["byCategory"]["kurta-set"]["high"])
+    pk = pb["demandPeak"]
+    val("PbPeakN", pk["ratedWithPeak"]); val("PbPeakIn", pci(pk["ratedInPeak"])); val("PbPeakUnrated", pci(pk["unratedInPeak"]))
+    ef = pb["effects"]
+    val("PbEffStated", ef["stated"]); val("PbEffCheck", ef["checkable"]); val("PbEffSame", ef["sameDirection"])
+V["ifPhotoBench"] = phb is not None
+if phb:
+    a_ = phb["all"]
+    val("PhN", a_["photos"]); val("PhModel", tex(phb["model"])); val("PhType", pci(a_["type"]))
+    for k, n_ in (("fabric", "Fab"), ("neck", "Neck"), ("sleeve", "Slv"), ("pattern", "Pat"), ("fit", "Fit")):
+        at = a_["attributes"][k]
+        val(f"Ph{n_}", pc(at["visionModel"])); val(f"Ph{n_}Base", pc(at["majorityBaseline"])); val(f"Ph{n_}N", at["labelled"])
+    co = a_["attributes"]["colour"]
+    val("PhColPix", pci(co["pixels"])); val("PhColPixP", pc(co["pixels"])); val("PhColFam", pc(co["pixelsSameFamily"])); val("PhColModel", pci(co["visionModel"])); val("PhColBase", pc(co["majorityBaseline"])); val("PhColN", co["labelled"])
+    dn = phb["downstream"]
+    val("PhDownN", dn["listings"]); val("PhApeTruth", pc(dn["apeTruth"])); val("PhApePhoto", pc(dn["apePhoto"])); val("PhApeDiff", pci(dn["apePhotoMinusTruth"], unit=""))
+V["ifKitBench"] = kb is not None
+if kb:
+    K_ = kb["arms"]
+    val("KbN", kb["listings"])
+    for arm, p_ in (("ai", "A"), ("template", "T"), ("engine", "E")):
+        val(f"Kb{p_}Rec", pc(K_[arm]["recall"])); val(f"Kb{p_}Len", pc(K_[arm]["inLength"])); val(f"Kb{p_}False", pc(K_[arm]["falseWords"])); val(f"Kb{p_}Inv", pc(K_[arm]["invented"]))
+    val("KbRejected", pc(K_["ai"]["rejected"])); val("KbTemplate", pc(K_["ai"]["template"]))
+    val("KbCapN", kb["captions"]["n"]); val("KbCapPrice", pc(kb["captions"]["samePrice"], 0)); val("KbCapFalse", pc(kb["captions"]["falseWords"], 0))
+V["ifGeoBench"] = gb is not None
+if gb:
+    val("GbReports", f"{gb['old']['reports']:,}"); val("GbCities", gb["grid"]["cities"])
+    val("GbOldEmpty", f"{100 * gb['old']['emptyShare']:.1f}"); val("GbNewEmpty", f"{100 * gb['new']['emptyShare']:.1f}")
+    val("GbOldOff", f"{100 * gb['old']['offRegionShare']:.1f}"); val("GbOldWear", f"{100 * gb['old']['wrongWearShare']:.1f}")
+    val("GbOldPer", gb["old"]["shownPerReport"]); val("GbNewPer", gb["new"]["shownPerReport"])
+
 # ------------------------------------------------------------------ images, values, compile
 for src, dst in (("docs/btp-report/figures/baseline-sheet.jpg", "baseline-sheet.jpg"), ("docs/btp-report/figures/skirt-on-separates.jpg", "skirt.jpg"),
                  ("docs/btp-report/figures/space-vs-local.jpg", "space-vs-local.jpg"), ("docs/btp-report/figures/team/shot-numbers.png", "shot-numbers.png"),
@@ -673,7 +747,7 @@ for src, dst in (("docs/btp-report/figures/baseline-sheet.jpg", "baseline-sheet.
 
 with open(os.path.join(GEN, "values.tex"), "w") as f:
     f.write("% generated by build.py: do not edit\n")
-    for k in ("ifPairs", "ifMarket", "ifExample", "ifLora", "ifAppGuard", "ifModelGuard", "ifLive", "ifTuned", "ifOutfit"):
+    for k in ("ifPairs", "ifMarket", "ifExample", "ifLora", "ifAppGuard", "ifModelGuard", "ifLive", "ifTuned", "ifOutfit", "ifMarketBench", "ifPhotoBench", "ifKitBench", "ifGeoBench"):
         f.write(f"\\newif\\{k}\\{k[2:]}{'true' if V.get(k) else 'false'}\n")
     for k, v in V.items():
         if not k.startswith("if"):
@@ -703,6 +777,22 @@ if mk:
         deck["example"] = mk["example"]
 if cmp_:
     deck["lora"] = cmp_
+if V["ifMarketBench"]:
+    # plain numbers for the slides (the LaTeX values carry \mbox and \%)
+    f1 = lambda x: round(100 * x["mean"], 1) if x else None  # noqa: E731
+    ci1 = lambda x: [round(100 * x["ci"][0], 1), round(100 * x["ci"][1], 1)] if x else None  # noqa: E731
+    deck["bench"] = {
+        "n": mb["split"]["listings"], "brands": sum(c["heldOutBrands"] for c in mb["split"]["perCategory"].values()), "model": mb["model"],
+        "arms": {arm: {k: f1(A[arm].get(k)) for k in ("ape", "centred15", "inside", "relWidth", "recall", "onProduct", "invented")} for arm in ("engine", "grounded", "ungrounded")},
+        "dApe": [f1(D_["engine-ungrounded.ape"]), ci1(D_["engine-ungrounded.ape"])],
+        "inventedCi": ci1(A["ungrounded"]["invented"]),
+        "conf": {"high": [cl["counts"]["high"], f1(cl["byLevel"]["high"]["ape"])], "medium": [cl["counts"]["medium"], f1(cl["byLevel"]["medium"]["ape"])], "kurta": cl["byCategory"]["kurta-set"]["high"]},
+        "peak": [f1(pk["ratedInPeak"]), ci1(pk["ratedInPeak"]), pk["ratedWithPeak"]], "effects": [ef["sameDirection"], ef["checkable"]],
+        "photo": {"n": phb["all"]["photos"], "type": f1(phb["all"]["type"]), "colour": f1(phb["all"]["attributes"]["colour"]["pixels"]), "colourModel": f1(phb["all"]["attributes"]["colour"]["visionModel"]),
+                  "attrs": {k: [f1(phb["all"]["attributes"][k]["visionModel"]), f1(phb["all"]["attributes"][k]["majorityBaseline"])] for k in ("fabric", "neck", "sleeve", "pattern", "fit")}} if phb else None,
+        "kit": {"n": kb["listings"], "recall": [f1(K_["ai"]["recall"]), f1(K_["template"]["recall"])], "false": f1(K_["ai"]["falseWords"]), "invented": f1(K_["ai"]["invented"]), "rejected": f1(K_["ai"]["rejected"]), "captions": [kb["captions"]["n"], f1(kb["captions"]["samePrice"])]} if kb else None,
+        "geo": {"reports": gb["old"]["reports"], "oldEmpty": round(100 * gb["old"]["emptyShare"], 1), "newEmpty": round(100 * gb["new"]["emptyShare"], 1), "oldOff": round(100 * gb["old"]["offRegionShare"], 1), "oldWear": round(100 * gb["old"]["wrongWearShare"], 1)} if gb else None,
+    }
 json.dump(deck, open(os.path.join(GEN, "deck-data.json"), "w"), indent=1, ensure_ascii=False)
 print(f"{len(V)} values, figures in {FIG}")
 

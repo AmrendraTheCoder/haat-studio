@@ -725,6 +725,28 @@
     "centred15": null,
     "spreadMedian": null
    }
+  },
+  "byCategory": {
+   "tshirt": {
+    "high": 9,
+    "medium": 116,
+    "low": 0
+   },
+   "top": {
+    "high": 0,
+    "medium": 125,
+    "low": 0
+   },
+   "saree": {
+    "high": 1,
+    "medium": 124,
+    "low": 0
+   },
+   "kurta-set": {
+    "high": 105,
+    "medium": 20,
+    "low": 0
+   }
   }
  },
  "segment": {

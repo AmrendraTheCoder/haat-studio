@@ -328,6 +328,75 @@ Seconds per image & & \vLcSecBase{} & \vLcSecLora{} & & & \\
 This experiment had not been run when this version of the report was built. Everything is in place: the pairs (Section~\ref{sec:e5}), the training script, the evaluation script and the comparison script, whose output fills this section, the abstract and the slides automatically. No improvement is claimed until the confidence interval of the difference excludes zero.
 \fi
 
+\section{Market Benchmark (E7)}
+\label{sec:e7}
+
+\ifMarketBench
+Does advice grounded in real listings beat a general chatbot for a seller the catalogue has never seen? To answer with a number we can rerun, whole small brands (at most 50 listings each) were held out of every statistic, keyword list and sample the engines use: \vMbN{} listings from \vMbBrands{} brands, 125 per category, at most five per brand, each with at least two known attributes. Every score is computed by code, not by a model. Intervals are 95\% bootstrap intervals that resample brands, since a brand's listings are alike. The method and the commands are in \texttt{docs/market-benchmark.md}.
+
+\paragraph{Arms} \emph{Engine}: the code of Section~\ref{sec:engines}. \emph{Grounded}: \vMbModel{} given the engine's market numbers, as the research report does. \emph{Ungrounded}: the same model, the same instructions, without the numbers; this is what a seller gets from a general chatbot. Ten products per request, temperature 0.2.
+
+\paragraph{What the scores mean} A listing's real price is what one seller chose, not the right price, so every price score is repeated on the \vMbRated{} listings that have buyers' ratings. A band that covers the real price is easy to get by making the band wide, so the main price score is where the band sits: the error of its midpoint, and whether the real price lies within 15\% of it. The title score is the share of the segment's demand keywords that are true of the product (its own title uses them) found in the suggested title; the segment for this ruler is stricter than the engine's own, so the ruler does not grade the engine by its own rule. Hashtags have no ground truth in marketplace data, so their score is a proxy: the share of tags that truthfully name the product.
+
+\begin{table}[!htbp]
+\centering
+\caption{Real listings against a chatbot on \vMbN{} held-out listings (Milestone~1 engine). Percentages; lower is better for midpoint error.}
+\label{tab:marketbench}
+\small
+\begin{tabularx}{\linewidth}{@{}Y R{20mm} R{20mm} R{22mm}@{}}
+\toprule
+\textbf{Score} & \textbf{Engine} & \textbf{Grounded} & \textbf{Ungrounded}\\
+\midrule
+Midpoint error of the price band & \vMbEApe{} & \vMbGApe{} & \vMbUApe{}\\
+Real price within 15\% of the midpoint & \vMbECen{} & \vMbGCen{} & \vMbUCen{}\\
+Real price inside the band & \vMbEIn{} & \vMbGIn{} & \vMbUIn{}\\
+Band width (of its midpoint) & \vMbEWid{} & \vMbGWid{} & \vMbUWid{}\\
+Price tier correct & \vMbETier{} & \vMbGTier{} & \vMbUTier{}\\
+True demand keywords in the title & \vMbERec{} & \vMbGRec{} & \vMbURec{}\\
+Hashtags truthfully about the product & \vMbEOnP{} & \vMbGOnP{} & \vMbUOnP{}\\
+Listings with an invented number & -- & \vMbGInv{} & \vMbUInvP{}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Grounding moves the price to where the market is. The engine's band missed the real price by \vMbEApe{}\% at its midpoint against \vMbUApe{}\% for the chatbot, a difference of \vMbDApe{} points; the chatbot's bands were more than twice as wide, which is why they covered the real price more often. On the listings with ratings the difference was \vMbDApeRated{} points, an interval that includes zero. The grounded model copied the engine's band on \vMbCopied{} listing, so its price adds nothing to the engine's. It wrote no number that was not in its prompt, while the chatbot did on \vMbUInv{} of listings, mostly ``100\% cotton'' claims about products whose fabric it was never told. Titles did equally well in all three arms: every title names the product's attributes, and this ruler cannot tell them apart. The engine's hashtags were about the product more often than the chatbot's (\vMbDOnP{} points).
+
+\paragraph{The comparables engine, first version against current} On the same listings, matching all known attributes (Section~\ref{sec:engines}) lowered the median number of comparables from \vPbCompV{} to \vPbCompC{} and the midpoint error from \vPbVApe{}\% to \vPbCApe{}\%, a difference of \vPbDApe{} points: within the noise (\vPbDApeRated{} on rated listings). The new outputs, however, carry information the first version did not. High-confidence bands missed by \vPbHighApe{} (\vPbHighN{} listings) and medium ones by \vPbMedApe{} (\vPbMedN{}), so the confidence label separates bands a seller can rely on from those they cannot; \vPbHighKurta{} of the \vPbHighN{} high-confidence bands are kurta sets, whose prices are narrow, so the label mostly reflects the category. Of the \vPbPeakN{} rated held-out listings whose segment had a demand peak, \vPbPeakIn{} were priced inside the peak fifth, against 20\% by chance (\vPbPeakUnrated{} for listings without ratings). Of \vPbEffCheck{} price effects that could be checked on held-out listings, \vPbEffSame{} pointed the same way.
+\fi
+
+\ifPhotoBench
+\paragraph{Reading the photograph} The main photograph of \vPhN{} listings already on disk (T-shirts, tops and sarees; there are no local photographs of kurta sets, and fetching more would be new scraping) was read by \vPhModel{} and compared with the catalogue's attribute labels (Table~\ref{tab:photobench}). A baseline that always answers the category's most common value shows what a form's default would get right.
+
+\begin{table}[!htbp]
+\centering
+\caption{Attributes read from listing photographs against the catalogue's labels. Percent correct; saying nothing counts as wrong.}
+\label{tab:photobench}
+\small
+\begin{tabularx}{\linewidth}{@{}Y R{18mm} R{24mm} R{16mm}@{}}
+\toprule
+\textbf{Attribute} & \textbf{Labelled} & \textbf{Vision model} & \textbf{Baseline}\\
+\midrule
+Fabric & \vPhFabN{} & \vPhFab{} & \vPhFabBase{}\\
+Neck & \vPhNeckN{} & \vPhNeck{} & \vPhNeckBase{}\\
+Sleeve & \vPhSlvN{} & \vPhSlv{} & \vPhSlvBase{}\\
+Pattern & \vPhPatN{} & \vPhPat{} & \vPhPatBase{}\\
+Fit & \vPhFitN{} & \vPhFit{} & \vPhFitBase{}\\
+Colour (pixels, CIELAB) & \vPhColN{} & \vPhColPixP{} & \vPhColBase{}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The product type was right in \vPhType{} of photographs. Colour measured from the pixels was right in \vPhColPix{} (\vPhColFam{}\% within the same family, such as navy for blue), against \vPhColModel{} for the vision model's own colour word. The colour rules were adjusted once after looking at misses on these same photographs (dark and pale shades, skin), so that figure is optimistic. The catalogue's labels are themselves sometimes wrong, and listing photographs are often on a model, unlike the flat photographs sellers upload. Priced from the photograph's attributes, the engine's midpoint error on \vPhDownN{} held-out listings was \vPhApePhoto{}\% against \vPhApeTruth{}\% from the true attributes (difference \vPhApeDiff{} points).
+\fi
+
+\ifKitBench
+\paragraph{The listing kit} On \vKbN{} held-out listings, the kit's titles contained \vKbARec{}\% of the true demand keywords, against \vKbTRec{}\% for the code-only template and \vKbERec{}\% for the first engine's title: no measurable difference. The value of the model is the wording of the bullets and the description, which this ruler does not score; what is scored is that it stays truthful. No kit contained a word contradicting a known attribute (\vKbAFalse{}\%) or a number nobody gave (\vKbAInv{}\%); the guard rejected at least one answer for \vKbRejected{}\% of listings, and the template never had to stand in. Only \vKbALen{}\% of the kit's titles fell in the best sellers' usual length (they were shorter, since the benchmark gives no brand name). Of \vKbCapN{} captions the post maker wrote from a kit, \vKbCapPrice{}\% quoted only the kit's price and \vKbCapFalse{}\% contradicted the product.
+\fi
+
+\ifGeoBench
+\paragraph{Timing and place} There is no ground truth for regional demand in this data, so this check does not claim more sales; it measures what a seller is shown. Over \vGbReports{} reports (\vGbCities{} cities, four product types and the first day of each month from December 2026 to November 2027), the first version's list showed nothing for \vGbOldEmpty{}\% of reports, because it ended in March, against \vGbNewEmpty{}\% now; \vGbOldOff{}\% of the days it showed were outside the seller's region and \vGbOldWear{}\% were for the wrong kind of clothes, judged by the new calendar's own table of where each festival matters. Every day the calendar shows now carries a source and a list-by date.
+\fi
+
 \section{Automated Tests}
 
 The application has \vTestsApp{} automated tests and the fine-tuning kit \vTestsMl{}; all pass, and none needs a network connection or a GPU. The kit's tests check, among other things, that a model with fresh adapters is identical to the original, that only the adapters receive gradients, that merging and saving preserve the adapted model, that gradient checkpointing gives the same gradients, that a new category leaves the old ones unchanged, that the chunked attention and the float32 rotary embeddings equal FASHN's versions, and that a small model trained with our loss is sampled correctly by FASHN's sampler.
@@ -336,6 +405,6 @@ The application has \vTestsApp{} automated tests and the fine-tuning kit \vTests
 
 \paragraph{What the real data shows} A free shared GPU can serve this model to a seller in about half a minute per photograph, and careful orchestration makes repeat requests free and protects a quota of about \vRunsLimit{} photographs a day. The released model reproduces flat-lay tops very well, including printed text, and fails in a predictable way when the model photograph offers no garment of the right type to replace; that failure was fixed by changing how the model is used. The training objective of the released model has been identified beyond reasonable doubt, and the adaptation pipeline runs end to end on the real network. \ifLora A LoRA adapter trained for about an hour on a laptop, on \vPairsTrain{} guarded catalogue pairs, lowered the denoising error on all \vLcN{} held-out garments by \vLcDlRel{}\% (\vLcDlVerdict{}); on the generated images PSNR went from \vLcPsnrBase{} to \vLcPsnrLora{}~dB (\vLcPsnrVerdict{}), garment-pixel error from \vLcGlBase{} to \vLcGlLora{} (\vLcGlVerdict{}) and colour error from \vLcCdBase{} to \vLcCdLora{}~$\Delta E$ (\vLcCdVerdict{}).\fi Catalogue data shows concentrated demand, near-universal discounting and no relation between discount and demand, and gives the content engines real numbers to work with.
 
-\paragraph{What is not shown} \ifLora The fine-tuning result is from Western T-shirts and tops at half resolution, with images generated for \vLcGen{} held-out garments; it does not yet show the size of the gain at full resolution or on Indian garments, whose catalogue has one photograph per product and could not be paired.\else We have not yet shown that fine-tuning improves try-ons on Indian garments: the comparison of Section~\ref{sec:e6} is pending.\fi The baseline quality scores come from four images and one automated rater. The catalogue covers two categories of Western-style garments from one marketplace, and its unit-sales estimates rest on an assumed rating rate. The content engines have been run on a worked example, not yet tested with sellers.
+\paragraph{What is not shown} \ifLora The fine-tuning result is from Western T-shirts and tops at half resolution, with images generated for \vLcGen{} held-out garments; it does not yet show the size of the gain at full resolution or on Indian garments, whose catalogue has one photograph per product and could not be paired.\else We have not yet shown that fine-tuning improves try-ons on Indian garments: the comparison of Section~\ref{sec:e6} is pending.\fi The baseline quality scores come from four images and one automated rater. The catalogue covers two categories of Western-style garments from one marketplace, and its unit-sales estimates rest on an assumed rating rate. The content engines have been benchmarked on held-out listings (Section~\ref{sec:e7}), where real data placed prices closer to the market than a chatbot did, but they have not yet been tested with sellers: a held-out listing's price is what its seller chose, not proof that it sold.
 
 \paragraph{Answer to the project question} A seller's flat photograph can be turned into an on-model photograph and a post at no cost, with numbers the seller can trust. \ifLora The model can also be adapted measurably: a 37.5~MB adapter trained on catalogue pairs on a laptop brought the model's outputs closer to unseen real photographs, under a pre-declared claim rule.\else Whether the model can be adapted measurably to the seller's own garments is set up to be answered, but not yet answered.\fi

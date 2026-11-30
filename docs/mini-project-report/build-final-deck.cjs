@@ -667,6 +667,44 @@ const content = (sec, kick, title) => {
   source(s, "Source: src/lib/llm/index.ts, src/lib/posts/caption.ts, src/lib/guard.ts; npm test and pytest (results/tests.json).");
   s.addNotes("One function talks to the language models and checks every answer. A caption that quotes a price the seller didn't give is thrown away. All arithmetic and dates are code. Tests run without network or GPU, using fake providers.");
 
+  // 24b market benchmark: real listings against a chatbot (report section 7.10)
+  if (D.bench) {
+    const B = D.bench, A = B.arms, pct = (x) => (x === null || x === undefined ? "–" : `${x.toFixed(1)}%`);
+    s = content("Market engines", "Better than a chatbot?", `Tested on ${B.n} listings from ${B.brands} unseen small brands`);
+    s.addTable([th(["Score (code-checked)", "Our engine", "Chatbot"]),
+      ["Price band misses the real price by", pct(A.engine.ape), pct(A.ungrounded.ape)],
+      ["Real price within 15% of the band's middle", pct(A.engine.centred15), pct(A.ungrounded.centred15)],
+      ["Band width", pct(A.engine.relWidth), pct(A.ungrounded.relWidth)],
+      ["Hashtags truly about the product", pct(A.engine.onProduct), pct(A.ungrounded.onProduct)],
+      ["Listings with an invented number", `${pct(A.grounded.invented)} (AI with our data)`, pct(A.ungrounded.invented)]],
+      tableOpts({ x: MX, y: 1.85, w: 7.4, colW: [3.9, 1.9, 1.6], rowH: 0.62, fontSize: 14 }));
+    text(s, `Same model (${B.model}) and instructions; the chatbot just lacks the market data. Intervals resample brands.`, { x: MX, y: 5.75, w: 7.4, h: 0.7, fontSize: 13, italic: true, color: C.text2 });
+    stat(s, `${Math.abs(B.dApe[0]).toFixed(1)} pts`, `closer to the real price (95% CI ${Math.abs(B.dApe[1][1])} to ${Math.abs(B.dApe[1][0])}); the chatbot's bands were twice as wide`, 8.35, 1.85, W - MX - 8.35, 1.9, C.accent2, 34);
+    stat(s, `${B.conf.high[1].toFixed(0)}% vs ${B.conf.medium[1].toFixed(0)}%`, `miss of high- vs medium-confidence bands; ${B.conf.kurta} of ${B.conf.high[0]} high ones are kurta sets`, 8.35, 3.95, W - MX - 8.35, 1.25, C.accent1, 24);
+    stat(s, `${B.peak[0].toFixed(0)}%`, `of rated listings sit in the stated demand peak (chance: 20%)`, 8.35, 5.4, W - MX - 8.35, 1.35, C.accent3, 26);
+    source(s, "Source: scripts/market-bench.ts and price-bench.ts on held-out listings (docs/market-benchmark.md). Report section 7.10.");
+    s.addNotes("We held out whole small brands, so the engines never saw them, and asked: who places the price closer to what the seller actually charged? Our engine misses by less than the same AI without market data. With our data, the AI copied our band and invented no numbers; without it, it wrote things like 100% cotton without being told the fabric. Titles were equally good either way; our hashtags were more often about the product.");
+
+    // 24c from a photo to a listing
+    s = content("Market engines", "From one photo to a listing", "Four tools a seller now uses after the try-on photo");
+    const tools = [
+      ["Fill from a photo", B.photo ? `type right in ${pct(B.photo.type)} of ${B.photo.n} listing photos; colour from pixels ${pct(B.photo.colour)}` : "reads type, details and colour from the garment photo", "Colour is measured in CIELAB, never guessed by the AI"],
+      ["Listing kit", B.kit ? `${pct(B.kit.false)} false claims, ${pct(B.kit.invented)} invented numbers on ${B.kit.n} listings; captions kept the price` : "title, bullets, alt text, sizes, care", "AI writes words; a code check rejects prices, numbers and claims nobody gave"],
+      ["When and where", B.geo ? `old list: empty for ${B.geo.oldEmpty}% of ${B.geo.reports} reports, ${B.geo.oldOff}% off-region; now ${B.geo.newEmpty}% empty` : "festivals by state with list-by dates", "Every date sourced (DoPT 2027 list, muhurat lists); no regional sales data, and it says so"],
+      ["Your sales", "record listed price and whether it sold, against the band", "Compares inside vs outside the band only after 5 listings each"],
+    ];
+    tools.forEach(([hd, main, sub], i) => {
+      const y = 1.85 + i * 1.24;
+      card(s, MX, y, CW, 1.13);
+      badge(s, String(i + 1), MX + 0.25, y + 0.3, 0.5, [C.accent1, C.accent2, C.accent3, C.accent4][i]);
+      text(s, hd, { x: MX + 1.0, y: y + 0.12, w: 3.0, h: 0.4, fontSize: 17, bold: true });
+      text(s, main, { x: MX + 4.0, y: y + 0.12, w: CW - 4.3, h: 0.5, fontSize: 15, bold: true, fit: "shrink" });
+      text(s, sub, { x: MX + 4.0, y: y + 0.62, w: CW - 4.3, h: 0.4, fontSize: 13, color: C.text2 });
+    });
+    source(s, "Source: src/lib/market (attributes.ts, kit.ts, calendar.ts, sales.ts); scripts/photo-bench.ts, kit-bench.ts, geo-bench.ts. Report sections 6.8–6.10, 7.10.");
+    s.addNotes("After the photo, the seller needs a listing. One: the photo fills the form; the AI reads the type and details from a fixed list, and colour is measured from pixels. Two: the listing kit; the AI writes the words and code checks them. Three: festivals for the seller's own state with dates to list by, each with a source. Four: a sales log that shows the seller's own prices against the band.");
+  }
+
   // ============================================================ section 6: where it stands
   addSection("Where it stands");
   section("06", "Where it stands", "How a photo is made after integration, what is done, and what comes next");
@@ -691,9 +729,9 @@ const content = (sec, kick, title) => {
 
   // 26 done / pending / next
   s = content("Where it stands", "Summary", "Done and measured, still pending, and next");
-  const cols = [["Done and measured", C.accent2, [`${V.MedTotal} s per photo; ${V.CacheMs} ms when saved`, `Training method rebuilt (${V.LossRatio}× proof)`, `${V.LoraLayers} adapters, ${V.StateRatio}× less training memory`, ...(F.ifLora ? [`LoRA: PSNR +${lm.psnr ? lm.psnr.diff.toFixed(2) : V.LcPsnrDiff} dB, pose drift ${V.LcPdRel}%`] : []), "Guardrails with ΔE2000 colour", "Haat-tuned AI inside the app", `${V.MkTotalClean} listings, engines in the app`, `${D.tests.app + D.tests.ml} tests passing`]],
+  const cols = [["Done and measured", C.accent2, [`${V.MedTotal} s per photo; ${V.CacheMs} ms when saved`, `Training method rebuilt (${V.LossRatio}× proof)`, `${V.LoraLayers} adapters, ${V.StateRatio}× less training memory`, ...(F.ifLora ? [`LoRA: PSNR +${lm.psnr ? lm.psnr.diff.toFixed(2) : V.LcPsnrDiff} dB, pose drift ${V.LcPdRel}%`] : []), "Guardrails with ΔE2000 colour", "Haat-tuned AI inside the app", `${V.MkTotalClean} listings, engines in the app`, ...(D.bench ? [`Market engine beats a chatbot by ${Math.abs(D.bench.dApe[0]).toFixed(0)} pts on price`] : []), `${D.tests.app + D.tests.ml} tests passing`]],
     ["Pending", C.accent3, ["Full-resolution training on a CUDA GPU", "Cleaner pairs: drop multipacks and banners", "Human raters for the quality rubric", "More saree and lehenga photos"]],
-    ["Next", C.accent1, ["Host the tuned AI on a GPU Space", "Connect the engines to the post maker", "Regional demand from sellers' own sales", "An open licence and a public demo"]]];
+    ["Next", C.accent1, ["Host the tuned AI on a GPU Space", "Test the market tools with real sellers", "Regional demand from sellers' own sales logs", "An open licence and a public demo"]]];
   cols.forEach(([hd, col, items], i) => {
     const x = MX + i * 4.08, w = 3.85;
     card(s, x, 1.85, w, 4.9);

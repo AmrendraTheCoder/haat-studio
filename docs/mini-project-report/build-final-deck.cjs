@@ -358,6 +358,18 @@ const content = (sec, kick, title) => {
   source(s, "Checked 30 Nov 2026 with the Spaces' own queue status. Code: src/lib/tryon/fashn-space.ts. Report section 3.5.");
   s.addNotes("On 30 November every photo failed, from the website and from the laptop, because FASHN's free Space had a full queue and refused new jobs. Three public copies run the same model with the same API and had empty queues, so the app now moves to them immediately, and as a last resort runs the model on the laptop itself. The quota is per token, so using a copy costs the same.");
 
+  // 10c storage on the website
+  s = content("What we built", "Storage on the website", "Every server on the website now shares one store");
+  card(s, MX, 1.85, 5.9, 2.45);
+  text(s, [{ text: "The problem", options: { bold: true, color: C.accent1, breakLine: true } }, { text: "On Vercel each request can land on a different short-lived server with its own temporary folder. The photo was saved on one server and requested from another: broken images, and \u201cPhotos made: 0\u201d.", options: { color: C.text2, fontSize: 14 } }], { x: MX + 0.3, y: 2.0, w: 5.3, h: 2.2, fontSize: 16, paraSpaceAfter: 6 });
+  card(s, MX + 6.23, 1.85, CW - 6.23, 2.45, C.text1, null);
+  text(s, [{ text: "The fix", options: { bold: true, color: C.accent3, breakLine: true } }, { text: "A private Vercel Blob store (free tier) holds photos, the quota record and research reports for every server. A laptop or a Docker host keeps using its own disk.", options: { color: C.background1, fontSize: 14 } }], { x: MX + 6.53, y: 2.0, w: CW - 6.83, h: 2.2, fontSize: 16, paraSpaceAfter: 6 });
+  stat(s, "12 / 12", "image requests answered for a photo made on the live site (result, before, product, export)", MX, 4.5, 3.95, 2.25, C.accent2, 36);
+  stat(s, "1 run", "counted by the quota record, where it used to say 0", MX + 4.1, 4.5, 3.95, 2.25, C.accent1, 36);
+  stat(s, "Library", "and re-opened links now find the photo on any server", MX + 8.2, 4.5, CW - 8.2, 2.25, C.text1, 30);
+  source(s, "Code: src/lib/blob.ts, blobStore() in src/lib/tryon/store.ts. Checked on haatstudio.vercel.app, 30 Nov 2026. Report section 3.6.");
+  s.addNotes("The website showed broken images even when a photo was made. Vercel runs each request on whichever short-lived server is free, and each keeps its own temporary folder, so the photo was saved on one server and requested from another. Photos, the quota record and reports now go to a free private Blob store that every server shares. A photo made on the live site then loaded on all twelve requests and appeared in the library.");
+
   // ============================================================ section 3: LoRA
   addSection("Adapting the model");
   section("03", "Adapting the model with LoRA", "Rebuilding the training method, adding adapter layers, and testing old against new");

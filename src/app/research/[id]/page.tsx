@@ -10,7 +10,7 @@ import { readReport } from "@/lib/research/build";
 import { getMessages } from "@/lib/i18n/server";
 import type { Messages } from "@/lib/i18n/messages";
 import type { EconomicsWarning } from "@/lib/research/schema";
-import type { MarketPlan } from "@/lib/market/engines";
+import { label, type MarketPlan } from "@/lib/market/engines";
 import { readSetup } from "@/lib/site";
 
 export async function generateMetadata({ params }: PageProps<"/research/[id]">): Promise<Metadata> {
@@ -260,12 +260,26 @@ function MarketSection({ plan, t }: { plan: MarketPlan; t: Messages }) {
           <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums">
             {inr(p.band[0])}–{inr(p.band[1])}
           </p>
-          <p className="mt-1 text-sm font-medium text-accent-strong">{M.tier[p.position]}</p>
+          <p className="mt-1 text-sm font-medium text-accent-strong">
+            {M.tier[p.position]}
+            {p.confidence && <span className={`ml-2 chip ${p.confidence === "low" ? "text-danger" : ""}`}>{M.confidence[p.confidence]}</span>}
+          </p>
+          {p.confidence === "low" && <p className="mt-2 text-sm font-medium text-danger">{M.notEnough}</p>}
           <p className="mt-2 text-xs text-ink-3">{M.comparables(n(p.comparables), n(p.sampleSize))}</p>
+          {p.segment && p.segment.matched.length > 0 && (
+            <p className="mt-1 text-xs text-ink-3">{M.matched(p.segment.matched.map((k) => `${M.attrs[k].toLowerCase()} ${label(plan.attributes?.[k] ?? "")}`.trim()).join(", "))}</p>
+          )}
+          {p.segment && p.segment.dropped.length > 0 && <p className="mt-1 text-xs text-ink-3">{M.dropped(p.segment.dropped.map((k) => M.attrs[k].toLowerCase()).join(", "))}</p>}
           <p className="mt-3 text-sm text-ink-2">{M.range(inr(p.comparablePrice.p25), inr(p.comparablePrice.median), inr(p.comparablePrice.p75))}</p>
           {p.marginAtBand && <p className="mt-1 text-sm text-ink-2">{M.margin(p.marginAtBand[0], p.marginAtBand[1])}</p>}
           {p.floorFor30 && <p className="mt-1 text-sm text-ink-2">{M.floor(inr(p.floorFor30))}</p>}
           {p.warning && <p className="mt-2 text-sm font-medium text-danger">{M.warning[p.warning]}</p>}
+          {p.demandPeak && <p className="mt-3 text-sm text-ink-2">{M.peak(inr(p.demandPeak.range[0]), inr(p.demandPeak.range[1]), p.demandPeak.lift)}</p>}
+          {p.effects?.map((e) => (
+            <p key={e.attribute} className="mt-1 text-sm text-ink-2">
+              {M.effect(label(e.value), inr(e.medianPrice), label(e.vs.value), inr(e.vs.medianPrice))}
+            </p>
+          ))}
           {p.categoryMedianDiscount !== null && <p className="mt-3 text-xs text-ink-3">{M.discount(p.categoryMedianDiscount)}</p>}
         </div>
         <div className="bg-paper-glow p-5">

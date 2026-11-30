@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadCatalogue, marketOptions } from "@/lib/market/catalogue";
-import { hashtags, marketPlan, pricing, quantile, seo, type Catalogue, type CatalogueCategory } from "@/lib/market/engines";
+import { MIN_COMPARABLES, hashtags, marketPlan, priceRelevance, pricing, quantile, seo, type Catalogue, type CatalogueCategory } from "@/lib/market/engines";
 
 // A synthetic kurta-set catalogue: embroidered round-neck sets cost more than solid V-neck ones.
 const values = { fabric: [], neck: ["Round/crew", "V-neck"], sleeve: ["3/4 sleeve", "Short/half"], pattern: ["Embroidered", "Solid", "Other"], fit: [], colour: ["Blue", "Pink"] };
@@ -109,5 +109,58 @@ describe("market engines in research reports", () => {
     expect(report.findings.hashtags.local).toEqual(expect.arrayContaining(["#jaipur"]));
     const without = await createReport({ ...answers, market: undefined }, [], new Date(), catalogue);
     expect(without.market).toBeUndefined();
+  });
+});
+
+describe("comparables, confidence and what the data supports (Milestone 3)", () => {
+  it("matches every known attribute when enough listings do", () => {
+    const p = pricing(cat, facts);
+    expect(p.segment).toEqual({ matched: expect.arrayContaining(["pattern", "neck", "sleeve"]), dropped: [] });
+  });
+
+  it("lets go of a rarely labelled attribute instead of falling back to the whole category", () => {
+    // only 3 listings are labelled pink: keeping colour would leave too few
+    const few = { ...cat, items: cat.items.map((it, i) => [...it.slice(0, 9), i < 3 ? 1 : -1]) };
+    const p = pricing(few, { ...facts, attributes: { ...facts.attributes, colour: "Pink" } });
+    expect(p.segment.dropped).toEqual(["colour"]);
+    expect(p.segment.matched.length).toBe(3);
+    expect(p.comparables).toBe(60);
+  });
+
+  it("says low confidence when even the category is too small", () => {
+    const small = { ...cat, items: cat.items.slice(0, MIN_COMPARABLES - 5) };
+    expect(pricing(small, facts).confidence).toBe("low");
+  });
+
+  it("is high confidence only for close matches whose prices agree", () => {
+    expect(pricing(cat, facts).confidence).toBe("medium"); // exact matches with tight prices, but only 60
+    const tight = { ...cat, items: Array.from({ length: 120 }, (_, i) => [1400 + i * 2, 10, 4, 60, -1, 0, 0, 0, -1, 0]) };
+    expect(pricing(tight, facts).confidence).toBe("high");
+    const wide = { ...tight, items: tight.items.map((it, i) => [i % 2 ? 400 : 3000, ...it.slice(1)]) };
+    expect(pricing(wide, facts).confidence).toBe("medium");
+  });
+
+  it("ranks attributes by how much they move price", () => {
+    const r = priceRelevance(cat);
+    expect(r.pattern).toBeGreaterThan(1.5); // embroidered ~1550 vs solid ~750
+    expect(r.colour).toBeLessThan(1.2); // blue and pink are priced alike
+  });
+
+  it("states a demand peak only when demand per listing clearly runs ahead", () => {
+    const flat = pricing(cat, facts);
+    expect(flat.demandPeak).toBeNull(); // 60 comparables: too few to say
+    // 150 listings where the cheapest fifth carries far more ratings
+    const big = { ...cat, items: Array.from({ length: 150 }, (_, i) => [1000 + i * 4, i < 30 ? 500 : 2, 4, 60, -1, 0, 0, 0, -1, 0]) };
+    const p = pricing(big, facts);
+    expect(p.demandPeak?.range[0]).toBe(1000);
+    expect(p.demandPeak!.lift).toBeGreaterThan(1.15);
+  });
+
+  it("states price effects only between values with enough listings", () => {
+    const p = pricing(cat, facts);
+    const e = p.effects.find((x) => x.attribute === "pattern")!;
+    expect(e.value).toBe("Embroidered");
+    expect(e.vs.value).toBe("Solid");
+    expect(e.medianPrice).toBeGreaterThan(e.vs.medianPrice);
   });
 });

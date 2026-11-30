@@ -66,6 +66,8 @@ const schema = z.object({
   // tiny and runs out silently — so it isn't in the default chain.
   LLM_CHAIN: z.string().default("groq/llama-3.3-70b-versatile,gemini/gemini-2.5-flash"),
   LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(45_000),
+  /** Vision models that read a garment photo into catalogue attributes (market research), tried in order. */
+  VISION_CHAIN: z.string().default("gemini/gemini-2.5-flash,groq/meta-llama/llama-4-scout-17b-16e-instruct"),
 
   /**
    * When set, creating photos, captions and research — and featuring — needs

@@ -1,0 +1,1050 @@
+{
+ "generated": "2026-11-30",
+ "notes": [
+  "Held-out listings of the market benchmark (whole small brands removed from the catalogue). Intervals resample brands.",
+  "ape: mean |band midpoint - real price| / real price (lower is better). centred15: real price within ±15% of the midpoint. inside: within the p40-p60 band.",
+  "demandPeak.ratedInPeak: share of held-out listings with buyers' ratings priced inside the engine's peak fifth; chance is about 0.2.",
+  "effects: price differences the engine states, checked for direction on held-out listings where both values have at least 5."
+ ],
+ "all": {
+  "listings": 500,
+  "v1": {
+   "inside": {
+    "mean": 0.154,
+    "ci": [
+     0.11088295687885011,
+     0.2019047619047619
+    ],
+    "n": 500,
+    "groups": 181
+   },
+   "centred15": {
+    "mean": 0.258,
+    "ci": [
+     0.19736842105263158,
+     0.3208955223880597
+    ],
+    "n": 500,
+    "groups": 181
+   },
+   "ape": {
+    "mean": 0.5346013930247955,
+    "ci": [
+     0.4568965940032396,
+     0.6198263955668448
+    ],
+    "n": 500,
+    "groups": 181
+   },
+   "relWidth": {
+    "mean": 0.25580084906467176,
+    "ci": [
+     0.23452321407619947,
+     0.2770930952475629
+    ],
+    "n": 500,
+    "groups": 181
+   },
+   "comparablesMedian": 1997
+  },
+  "current": {
+   "inside": {
+    "mean": 0.16,
+    "ci": [
+     0.11706349206349206,
+     0.20570264765784113
+    ],
+    "n": 500,
+    "groups": 181
+   },
+   "centred15": {
+    "mean": 0.262,
+    "ci": [
+     0.2045929018789144,
+     0.3201663201663202
+    ],
+    "n": 500,
+    "groups": 181
+   },
+   "ape": {
+    "mean": 0.5142174421985539,
+    "ci": [
+     0.43429503455501395,
+     0.6021174957928366
+    ],
+    "n": 500,
+    "groups": 181
+   },
+   "relWidth": {
+    "mean": 0.24515686631339526,
+    "ci": [
+     0.2220598501264257,
+     0.26988726847555866
+    ],
+    "n": 500,
+    "groups": 181
+   },
+   "comparablesMedian": 154.5
+  },
+  "currentMinusV1": {
+   "inside": {
+    "mean": 0.006,
+    "ci": [
+     -0.019762845849802372,
+     0.030612244897959183
+    ],
+    "n": 500,
+    "groups": 181
+   },
+   "centred15": {
+    "mean": 0.004,
+    "ci": [
+     -0.025440313111545987,
+     0.036053130929791274
+    ],
+    "n": 500,
+    "groups": 181
+   },
+   "ape": {
+    "mean": -0.020383950826241528,
+    "ci": [
+     -0.05391257750431033,
+     0.012539627938336576
+    ],
+    "n": 500,
+    "groups": 181
+   }
+  }
+ },
+ "rated": {
+  "listings": 173,
+  "v1": {
+   "inside": {
+    "mean": 0.16184971098265896,
+    "ci": [
+     0.09826589595375723,
+     0.23353293413173654
+    ],
+    "n": 173,
+    "groups": 85
+   },
+   "centred15": {
+    "mean": 0.26011560693641617,
+    "ci": [
+     0.1751412429378531,
+     0.3502824858757062
+    ],
+    "n": 173,
+    "groups": 85
+   },
+   "ape": {
+    "mean": 0.5850542918422121,
+    "ci": [
+     0.4675450336923303,
+     0.7159441468451334
+    ],
+    "n": 173,
+    "groups": 85
+   },
+   "relWidth": {
+    "mean": 0.2651042710368077,
+    "ci": [
+     0.23158338118752786,
+     0.2985004490349588
+    ],
+    "n": 173,
+    "groups": 85
+   },
+   "comparablesMedian": 2093
+  },
+  "current": {
+   "inside": {
+    "mean": 0.1791907514450867,
+    "ci": [
+     0.11875,
+     0.24404761904761904
+    ],
+    "n": 173,
+    "groups": 85
+   },
+   "centred15": {
+    "mean": 0.28901734104046245,
+    "ci": [
+     0.20765027322404372,
+     0.37209302325581395
+    ],
+    "n": 173,
+    "groups": 85
+   },
+   "ape": {
+    "mean": 0.5674282058756459,
+    "ci": [
+     0.4363667992132408,
+     0.7220159692203472
+    ],
+    "n": 173,
+    "groups": 85
+   },
+   "relWidth": {
+    "mean": 0.2651223008369446,
+    "ci": [
+     0.22414701933348535,
+     0.30742148987861173
+    ],
+    "n": 173,
+    "groups": 85
+   },
+   "comparablesMedian": 123
+  },
+  "currentMinusV1": {
+   "inside": {
+    "mean": 0.017341040462427744,
+    "ci": [
+     -0.02564102564102564,
+     0.059880239520958084
+    ],
+    "n": 173,
+    "groups": 85
+   },
+   "centred15": {
+    "mean": 0.028901734104046242,
+    "ci": [
+     -0.027210884353741496,
+     0.08333333333333333
+    ],
+    "n": 173,
+    "groups": 85
+   },
+   "ape": {
+    "mean": -0.01762608596656598,
+    "ci": [
+     -0.08604418127287465,
+     0.057158854155486556
+    ],
+    "n": 173,
+    "groups": 85
+   }
+  }
+ },
+ "byCategory": {
+  "tshirt": {
+   "listings": 125,
+   "v1": {
+    "inside": {
+     "mean": 0.224,
+     "ci": [
+      0.12903225806451613,
+      0.3381294964028777
+     ],
+     "n": 125,
+     "groups": 59
+    },
+    "centred15": {
+     "mean": 0.176,
+     "ci": [
+      0.102803738317757,
+      0.2631578947368421
+     ],
+     "n": 125,
+     "groups": 59
+    },
+    "ape": {
+     "mean": 0.5203385804110664,
+     "ci": [
+      0.4283410805537812,
+      0.616944627928227
+     ],
+     "n": 125,
+     "groups": 59
+    },
+    "relWidth": {
+     "mean": 0.353260883484655,
+     "ci": [
+      0.34710830540872956,
+      0.3588918859554789
+     ],
+     "n": 125,
+     "groups": 59
+    },
+    "comparablesMedian": 4882
+   },
+   "current": {
+    "inside": {
+     "mean": 0.208,
+     "ci": [
+      0.13274336283185842,
+      0.29508196721311475
+     ],
+     "n": 125,
+     "groups": 59
+    },
+    "centred15": {
+     "mean": 0.168,
+     "ci": [
+      0.1044776119402985,
+      0.23728813559322035
+     ],
+     "n": 125,
+     "groups": 59
+    },
+    "ape": {
+     "mean": 0.47996961287388196,
+     "ci": [
+      0.375523031735659,
+      0.6109468766025756
+     ],
+     "n": 125,
+     "groups": 59
+    },
+    "relWidth": {
+     "mean": 0.26907128587881723,
+     "ci": [
+      0.2439010317133602,
+      0.2943292628875957
+     ],
+     "n": 125,
+     "groups": 59
+    },
+    "comparablesMedian": 118
+   },
+   "currentMinusV1": {
+    "inside": {
+     "mean": -0.016,
+     "ci": [
+      -0.09090909090909091,
+      0.05714285714285714
+     ],
+     "n": 125,
+     "groups": 59
+    },
+    "centred15": {
+     "mean": -0.008,
+     "ci": [
+      -0.072,
+      0.05263157894736842
+     ],
+     "n": 125,
+     "groups": 59
+    },
+    "ape": {
+     "mean": -0.04036896753718493,
+     "ci": [
+      -0.13084804186035603,
+      0.05689679021258387
+     ],
+     "n": 125,
+     "groups": 59
+    }
+   }
+  },
+  "top": {
+   "listings": 125,
+   "v1": {
+    "inside": {
+     "mean": 0.128,
+     "ci": [
+      0.046153846153846156,
+      0.23140495867768596
+     ],
+     "n": 125,
+     "groups": 54
+    },
+    "centred15": {
+     "mean": 0.12,
+     "ci": [
+      0.0392156862745098,
+      0.2222222222222222
+     ],
+     "n": 125,
+     "groups": 54
+    },
+    "ape": {
+     "mean": 0.5930895566865448,
+     "ci": [
+      0.5171273258443587,
+      0.6656166649098051
+     ],
+     "n": 125,
+     "groups": 54
+    },
+    "relWidth": {
+     "mean": 0.31801128949234586,
+     "ci": [
+      0.3006293457969818,
+      0.33663021045544433
+     ],
+     "n": 125,
+     "groups": 54
+    },
+    "comparablesMedian": 1749
+   },
+   "current": {
+    "inside": {
+     "mean": 0.168,
+     "ci": [
+      0.07758620689655173,
+      0.2721518987341772
+     ],
+     "n": 125,
+     "groups": 54
+    },
+    "centred15": {
+     "mean": 0.144,
+     "ci": [
+      0.058823529411764705,
+      0.24770642201834864
+     ],
+     "n": 125,
+     "groups": 54
+    },
+    "ape": {
+     "mean": 0.5711947028505605,
+     "ci": [
+      0.48693262403696747,
+      0.6651151204572925
+     ],
+     "n": 125,
+     "groups": 54
+    },
+    "relWidth": {
+     "mean": 0.37187356553366563,
+     "ci": [
+      0.3330875107556571,
+      0.41219293602724244
+     ],
+     "n": 125,
+     "groups": 54
+    },
+    "comparablesMedian": 81
+   },
+   "currentMinusV1": {
+    "inside": {
+     "mean": 0.04,
+     "ci": [
+      -0.008547008547008548,
+      0.09009009009009009
+     ],
+     "n": 125,
+     "groups": 54
+    },
+    "centred15": {
+     "mean": 0.024,
+     "ci": [
+      -0.027522935779816515,
+      0.07352941176470588
+     ],
+     "n": 125,
+     "groups": 54
+    },
+    "ape": {
+     "mean": -0.02189485383598468,
+     "ci": [
+      -0.08690534464192483,
+      0.052389959056640865
+     ],
+     "n": 125,
+     "groups": 54
+    }
+   }
+  },
+  "saree": {
+   "listings": 125,
+   "v1": {
+    "inside": {
+     "mean": 0.08,
+     "ci": [
+      0.01818181818181818,
+      0.16030534351145037
+     ],
+     "n": 125,
+     "groups": 30
+    },
+    "centred15": {
+     "mean": 0.088,
+     "ci": [
+      0.024193548387096774,
+      0.17054263565891473
+     ],
+     "n": 125,
+     "groups": 30
+    },
+    "ape": {
+     "mean": 0.9000990214153766,
+     "ci": [
+      0.6831871268795046,
+      1.1362472615998138
+     ],
+     "n": 125,
+     "groups": 30
+    },
+    "relWidth": {
+     "mean": 0.26968712153180024,
+     "ci": [
+      0.23206920902081224,
+      0.3138920053605734
+     ],
+     "n": 125,
+     "groups": 30
+    },
+    "comparablesMedian": 90
+   },
+   "current": {
+    "inside": {
+     "mean": 0.08,
+     "ci": [
+      0.016129032258064516,
+      0.16393442622950818
+     ],
+     "n": 125,
+     "groups": 30
+    },
+    "centred15": {
+     "mean": 0.096,
+     "ci": [
+      0.03125,
+      0.17796610169491525
+     ],
+     "n": 125,
+     "groups": 30
+    },
+    "ape": {
+     "mean": 0.8803668634182128,
+     "ci": [
+      0.6578833730852399,
+      1.130920089940645
+     ],
+     "n": 125,
+     "groups": 30
+    },
+    "relWidth": {
+     "mean": 0.26110774977470763,
+     "ci": [
+      0.2235278062757045,
+      0.30419453084168124
+     ],
+     "n": 125,
+     "groups": 30
+    },
+    "comparablesMedian": 207
+   },
+   "currentMinusV1": {
+    "inside": {
+     "mean": 0,
+     "ci": [
+      -0.023255813953488372,
+      0.0234375
+     ],
+     "n": 125,
+     "groups": 30
+    },
+    "centred15": {
+     "mean": 0.008,
+     "ci": [
+      0,
+      0.02564102564102564
+     ],
+     "n": 125,
+     "groups": 30
+    },
+    "ape": {
+     "mean": -0.019732157997163526,
+     "ci": [
+      -0.09637115349010479,
+      0.03655408014474473
+     ],
+     "n": 125,
+     "groups": 30
+    }
+   }
+  },
+  "kurta-set": {
+   "listings": 125,
+   "v1": {
+    "inside": {
+     "mean": 0.184,
+     "ci": [
+      0.10084033613445378,
+      0.28346456692913385
+     ],
+     "n": 125,
+     "groups": 38
+    },
+    "centred15": {
+     "mean": 0.648,
+     "ci": [
+      0.5076923076923077,
+      0.7833333333333333
+     ],
+     "n": 125,
+     "groups": 38
+    },
+    "ape": {
+     "mean": 0.12487841358619277,
+     "ci": [
+      0.09893820708999607,
+      0.15359306231768632
+     ],
+     "n": 125,
+     "groups": 38
+    },
+    "relWidth": {
+     "mean": 0.08224410174988776,
+     "ci": [
+      0.08134197650745746,
+      0.08305513370420921
+     ],
+     "n": 125,
+     "groups": 38
+    },
+    "comparablesMedian": 3042
+   },
+   "current": {
+    "inside": {
+     "mean": 0.184,
+     "ci": [
+      0.0948905109489051,
+      0.2916666666666667
+     ],
+     "n": 125,
+     "groups": 38
+    },
+    "centred15": {
+     "mean": 0.64,
+     "ci": [
+      0.5081967213114754,
+      0.7692307692307693
+     ],
+     "n": 125,
+     "groups": 38
+    },
+    "ape": {
+     "mean": 0.12533858965155983,
+     "ci": [
+      0.10068806064741506,
+      0.15347679545539855
+     ],
+     "n": 125,
+     "groups": 38
+    },
+    "relWidth": {
+     "mean": 0.07857486406638817,
+     "ci": [
+      0.07619853748562443,
+      0.08136859369814695
+     ],
+     "n": 125,
+     "groups": 38
+    },
+    "comparablesMedian": 676
+   },
+   "currentMinusV1": {
+    "inside": {
+     "mean": 0,
+     "ci": [
+      -0.042735042735042736,
+      0.03418803418803419
+     ],
+     "n": 125,
+     "groups": 38
+    },
+    "centred15": {
+     "mean": -0.008,
+     "ci": [
+      -0.08695652173913043,
+      0.09701492537313433
+     ],
+     "n": 125,
+     "groups": 38
+    },
+    "ape": {
+     "mean": 0.0004601760653671167,
+     "ci": [
+      -0.00501832329228225,
+      0.0058188727115184
+     ],
+     "n": 125,
+     "groups": 38
+    }
+   }
+  }
+ },
+ "confidence": {
+  "counts": {
+   "high": 115,
+   "medium": 385,
+   "low": 0
+  },
+  "byLevel": {
+   "high": {
+    "listings": 115,
+    "ape": {
+     "mean": 0.13904820369656032,
+     "ci": [
+      0.1130507005890515,
+      0.16866640751812267
+     ],
+     "n": 115,
+     "groups": 42
+    },
+    "centred15": {
+     "mean": 0.6086956521739131,
+     "ci": [
+      0.47580645161290325,
+      0.7378640776699029
+     ],
+     "n": 115,
+     "groups": 42
+    },
+    "spreadMedian": 0.21
+   },
+   "medium": {
+    "listings": 385,
+    "ape": {
+     "mean": 0.6262809809718767,
+     "ci": [
+      0.5347786333109534,
+      0.7268154988025183
+     ],
+     "n": 385,
+     "groups": 158
+    },
+    "centred15": {
+     "mean": 0.15844155844155844,
+     "ci": [
+      0.11232876712328767,
+      0.20967741935483872
+     ],
+     "n": 385,
+     "groups": 158
+    },
+    "spreadMedian": 0.84
+   },
+   "low": {
+    "listings": 0,
+    "ape": null,
+    "centred15": null,
+    "spreadMedian": null
+   }
+  }
+ },
+ "segment": {
+  "allMatched": 241,
+  "droppedOnlyColour": 56,
+  "wholeCategory": 0
+ },
+ "demandPeak": {
+  "listingsWithPeak": 292,
+  "ratedWithPeak": 91,
+  "ratedInPeak": {
+   "mean": 0.32967032967032966,
+   "ci": [
+    0.2247191011235955,
+    0.4421052631578947
+   ],
+   "n": 91,
+   "groups": 57
+  },
+  "unratedInPeak": {
+   "mean": 0.20398009950248755,
+   "ci": [
+    0.13157894736842105,
+    0.2828282828282828
+   ],
+   "n": 201,
+   "groups": 98
+  }
+ },
+ "effects": {
+  "stated": 43,
+  "checkable": 26,
+  "sameDirection": 19,
+  "checks": [
+   {
+    "type": "tshirt",
+    "attribute": "neck",
+    "value": "Round/crew",
+    "vs": "Collared/polo",
+    "trainSaysHigher": false,
+    "heldOut": [
+     499,
+     449
+    ]
+   },
+   {
+    "type": "tshirt",
+    "attribute": "fit",
+    "value": "Oversized",
+    "vs": "Regular",
+    "trainSaysHigher": true,
+    "heldOut": [
+     899,
+     494
+    ]
+   },
+   {
+    "type": "tshirt",
+    "attribute": "fabric",
+    "value": "Cotton blend",
+    "vs": "Cotton",
+    "trainSaysHigher": false,
+    "heldOut": [
+     414,
+     599
+    ]
+   },
+   {
+    "type": "tshirt",
+    "attribute": "neck",
+    "value": "Collared/polo",
+    "vs": "Round/crew",
+    "trainSaysHigher": true,
+    "heldOut": [
+     449,
+     499
+    ]
+   },
+   {
+    "type": "tshirt",
+    "attribute": "fit",
+    "value": "Regular",
+    "vs": "Oversized",
+    "trainSaysHigher": false,
+    "heldOut": [
+     494,
+     899
+    ]
+   },
+   {
+    "type": "tshirt",
+    "attribute": "fabric",
+    "value": "Cotton",
+    "vs": "Cotton blend",
+    "trainSaysHigher": true,
+    "heldOut": [
+     599,
+     414
+    ]
+   },
+   {
+    "type": "tshirt",
+    "attribute": "pattern",
+    "value": "Striped",
+    "vs": "Graphic/print",
+    "trainSaysHigher": true,
+    "heldOut": [
+     324,
+     600.5
+    ]
+   },
+   {
+    "type": "tshirt",
+    "attribute": "fabric",
+    "value": "Polyester",
+    "vs": "Cotton",
+    "trainSaysHigher": false,
+    "heldOut": [
+     297.5,
+     599
+    ]
+   },
+   {
+    "type": "tshirt",
+    "attribute": "fit",
+    "value": "Slim",
+    "vs": "Regular",
+    "trainSaysHigher": true,
+    "heldOut": [
+     299,
+     494
+    ]
+   },
+   {
+    "type": "tshirt",
+    "attribute": "sleeve",
+    "value": "Raglan",
+    "vs": "Short/half",
+    "trainSaysHigher": true,
+    "heldOut": [
+     349,
+     499
+    ]
+   },
+   {
+    "type": "top",
+    "attribute": "fit",
+    "value": "Loose/relaxed",
+    "vs": "Regular",
+    "trainSaysHigher": true,
+    "heldOut": [
+     2275,
+     599
+    ]
+   },
+   {
+    "type": "top",
+    "attribute": "sleeve",
+    "value": "Sleeveless",
+    "vs": "Long sleeve",
+    "trainSaysHigher": false,
+    "heldOut": [
+     599,
+     749
+    ]
+   },
+   {
+    "type": "top",
+    "attribute": "fabric",
+    "value": "Cotton blend",
+    "vs": "Cotton",
+    "trainSaysHigher": false,
+    "heldOut": [
+     499,
+     749
+    ]
+   },
+   {
+    "type": "top",
+    "attribute": "neck",
+    "value": "Square",
+    "vs": "V-neck",
+    "trainSaysHigher": false,
+    "heldOut": [
+     499,
+     1314
+    ]
+   },
+   {
+    "type": "top",
+    "attribute": "fit",
+    "value": "Regular",
+    "vs": "Loose/relaxed",
+    "trainSaysHigher": false,
+    "heldOut": [
+     599,
+     2275
+    ]
+   },
+   {
+    "type": "top",
+    "attribute": "fabric",
+    "value": "Crepe",
+    "vs": "Cotton",
+    "trainSaysHigher": false,
+    "heldOut": [
+     499,
+     749
+    ]
+   },
+   {
+    "type": "saree",
+    "attribute": "fabric",
+    "value": "Silk blend",
+    "vs": "Cotton blend",
+    "trainSaysHigher": true,
+    "heldOut": [
+     2235,
+     1049
+    ]
+   },
+   {
+    "type": "saree",
+    "attribute": "pattern",
+    "value": "Floral",
+    "vs": "Zari/woven",
+    "trainSaysHigher": false,
+    "heldOut": [
+     615,
+     1246
+    ]
+   },
+   {
+    "type": "saree",
+    "attribute": "fabric",
+    "value": "Georgette",
+    "vs": "Silk blend",
+    "trainSaysHigher": false,
+    "heldOut": [
+     1348,
+     2235
+    ]
+   },
+   {
+    "type": "saree",
+    "attribute": "fabric",
+    "value": "Cotton",
+    "vs": "Silk blend",
+    "trainSaysHigher": false,
+    "heldOut": [
+     1478,
+     2235
+    ]
+   },
+   {
+    "type": "saree",
+    "attribute": "pattern",
+    "value": "Graphic/print",
+    "vs": "Zari/woven",
+    "trainSaysHigher": false,
+    "heldOut": [
+     1590,
+     1246
+    ]
+   },
+   {
+    "type": "saree",
+    "attribute": "fabric",
+    "value": "Cotton blend",
+    "vs": "Silk blend",
+    "trainSaysHigher": false,
+    "heldOut": [
+     1049,
+     2235
+    ]
+   },
+   {
+    "type": "saree",
+    "attribute": "pattern",
+    "value": "Ethnic motifs",
+    "vs": "Zari/woven",
+    "trainSaysHigher": false,
+    "heldOut": [
+     3002,
+     1246
+    ]
+   },
+   {
+    "type": "saree",
+    "attribute": "pattern",
+    "value": "Striped",
+    "vs": "Zari/woven",
+    "trainSaysHigher": false,
+    "heldOut": [
+     527,
+     1246
+    ]
+   },
+   {
+    "type": "saree",
+    "attribute": "fabric",
+    "value": "Silk",
+    "vs": "Silk blend",
+    "trainSaysHigher": false,
+    "heldOut": [
+     1960,
+     2235
+    ]
+   },
+   {
+    "type": "saree",
+    "attribute": "fabric",
+    "value": "Organza",
+    "vs": "Silk blend",
+    "trainSaysHigher": false,
+    "heldOut": [
+     1324,
+     2235
+    ]
+   }
+  ]
+ }
+}

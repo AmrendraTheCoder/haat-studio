@@ -20,7 +20,10 @@
     "engine:check": "tsx --env-file-if-exists=.env scripts/engine-check.ts",
     "eval": "tsx --env-file-if-exists=.env scripts/eval.ts",
     "start:standalone": "cp -R public .next/standalone/ && cp -R .next/static .next/standalone/.next/ && DATA_DIR=\"${DATA_DIR:-$PWD/data}\" node --env-file-if-exists=.env .next/standalone/server.js",
-    "llm:check": "tsx --env-file-if-exists=.env scripts/llm-check.ts"
+    "llm:check": "tsx --env-file-if-exists=.env scripts/llm-check.ts",
+    "market:bench": "tsx --env-file-if-exists=.env scripts/market-bench.ts",
+    "market:photo-bench": "tsx --env-file-if-exists=.env scripts/photo-bench.ts",
+    "market:price-bench": "tsx scripts/price-bench.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",

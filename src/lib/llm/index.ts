@@ -26,6 +26,8 @@ export interface ChatRequest {
   prompt: string;
   maxTokens: number;
   temperature: number;
+  /** Photos sent with the prompt (vision models only), as raw bytes with their media type. */
+  images?: { mime: string; data: Buffer }[];
 }
 
 export interface LlmAttempt {
@@ -73,7 +75,12 @@ export function candidate(id: string, fetchImpl: typeof fetch = fetch): Candidat
           model,
           messages: [
             { role: "system", content: req.system },
-            { role: "user", content: req.prompt },
+            {
+              role: "user",
+              content: req.images?.length
+                ? [{ type: "text", text: req.prompt }, ...req.images.map((i) => ({ type: "image_url", image_url: { url: `data:${i.mime};base64,${i.data.toString("base64")}` } }))]
+                : req.prompt,
+            },
           ],
           max_tokens: req.maxTokens,
           temperature: req.temperature,
@@ -93,12 +100,17 @@ export function candidate(id: string, fetchImpl: typeof fetch = fetch): Candidat
   };
 }
 
-export const chainFromEnv = (): Candidate[] =>
-  env()
-    .LLM_CHAIN.split(",")
+const chain = (list: string): Candidate[] =>
+  list
+    .split(",")
     .map((s) => s.trim())
     .filter(Boolean)
     .map((id) => candidate(id));
+
+export const chainFromEnv = (): Candidate[] => chain(env().LLM_CHAIN);
+
+/** Models that can read photos (VISION_CHAIN). */
+export const visionChainFromEnv = (): Candidate[] => chain(env().VISION_CHAIN);
 
 /** Whether any configured provider exists — lets the UI say "AI is off" up front. */
 export const llmConfigured = () => chainFromEnv().some((c) => c.configured);

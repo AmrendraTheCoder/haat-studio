@@ -48,7 +48,17 @@ ap.add_argument("--example", default=os.path.join(os.path.dirname(__file__), "ex
 ap.add_argument("--out", required=True)
 ap.add_argument("--app-out", help="also write the compact catalogue the app's market engines read (src/lib/market)")
 ap.add_argument("--app-sample", type=int, default=6000, help="listings kept per category in --app-out")
+ap.add_argument("--holdout-per-cat", type=int, default=0,
+                help="benchmark mode: hold out whole small brands (≤ --holdout-max-brand listings) until this many listings per category; "
+                     "everything else in this run is computed WITHOUT them")
+ap.add_argument("--holdout-max-brand", type=int, default=50)
+ap.add_argument("--photo-set-out", help="Milestone 2: listings whose photo is already on disk, with their attribute labels, "
+                "to measure photo-to-attribute accuracy (keep under data/, never commit)")
+ap.add_argument("--photo-set-per-cat", type=int, default=125)
+ap.add_argument("--holdout-out", help="where the held-out listings and their scoring keys are written (keep under data/, never commit)")
 a = ap.parse_args()
+if a.holdout_per_cat and not a.holdout_out:
+    ap.error("--holdout-per-cat needs --holdout-out")
 
 # ---------------------------------------------------------------- cleaning
 FABRIC = [("art silk", "Art silk"), ("silk blend", "Silk blend"), ("pure silk", "Silk"), ("silk", "Silk"), ("chiffon", "Chiffon"), ("organza", "Organza"),
@@ -113,7 +123,18 @@ def clean(p):
         "pattern": norm_simple(attr(p, "Pattern", "Top Pattern", "Ornamentation", "Weave Pattern") or pattern_in(p.get("title")), PATTERN),
         "fit": norm_simple(attr(p, "Fit type", "Fitting type"), FIT),
         "border": first(attr(p, "Border")),
+        "image": local_image(p),
     }
+
+
+def local_image(p):
+    """Where the listing's main photo already sits in the retail folder (no downloading here)."""
+    imgs = p.get("images")
+    if isinstance(imgs, str):
+        imgs = re.findall(r"https?://[^'\",\]]+", imgs)
+    if "amazon." in (p.get("url") or "") and imgs:
+        return f"amazon/images/{imgs[0].rsplit('/', 1)[-1]}"
+    return f"sarees/images/{p['product_id']}.jpg"
 
 
 DEFAULT_GENDER = "Women"
@@ -178,6 +199,55 @@ SOURCES = {  # name: (file under --retail, url filter, label)
     "saree": ("sarees/details/products_detail_V2.jsonl", "/sarees/", "Sarees (Myntra)"),
     "kurta-set": ("sarees/details/products_detail_V2.jsonl", "/kurta-sets/", "Kurta sets (Myntra)"),
 }
+KNOWN = ("fabric", "neck", "sleeve", "pattern", "fit")
+holdout = {}
+
+
+def split_holdout(cat, items):
+    """Benchmark split (Milestone 1). A Haat Studio seller is a small brand the catalogue has never
+    seen, so whole small brands are held out, not random listings: no listing of a held-out brand
+    is used for any statistic, keyword or sample in this run. At most 5 listings per brand go into
+    the test set so no single brand dominates it, and each needs at least 2 known attributes
+    (what a seller would tell us)."""
+    by_brand = collections.defaultdict(list)
+    for r in items:
+        by_brand[r["brand"]].append(r)
+    small = sorted(b for b, rs in by_brand.items() if b and len(rs) <= a.holdout_max_brand)
+    rng = random.Random(f"holdout-{cat}")
+    rng.shuffle(small)
+    chosen, test = set(), []
+    for b in small:
+        usable = [r for r in by_brand[b] if sum(1 for k in KNOWN if r[k] and r[k] != "Other") >= 2]
+        if not usable:
+            continue
+        chosen.add(b)
+        test += rng.sample(usable, min(5, len(usable)))
+        if len(test) >= a.holdout_per_cat:
+            break
+    return [r for r in items if r["brand"] not in chosen], test[: a.holdout_per_cat]
+
+
+def title_words(title, drop):
+    return {w for w in re.findall(r"[a-z0-9%]+", (title or "").lower()) if w not in STOP and w not in drop and len(w) > 2 and not w.isdigit()}
+
+
+def segment_keywords(r, train, drop, n=15):
+    """Demand-weighted title words of the training listings in the same segment as r, with the
+    same weighting as the category SEO keywords. The segment is deliberately stricter than the
+    app's pricing engine (not the engine's own rule, so the ruler does not grade itself): all known
+    attributes must match, relaxed one attribute at a time only until it has 50 listings."""
+    want = {k: r[k] for k in KNOWN if r[k] and r[k] != "Other"}
+    for need in range(len(want), 0, -1):
+        seg = [t for t in train if sum(t[k] == v for k, v in want.items()) >= need]
+        if len(seg) >= 50:
+            break
+    kw = collections.Counter()
+    for t in seg:
+        for w in title_words(t["title"], drop):
+            kw[w] += D(t)
+    return len(seg), [w for w, _ in kw.most_common(n)]
+
+
 out = {"source": f"retail catalogue at {a.retail}", "generated": date.today().isoformat(),
        "assumptions": {"rating_rate_low": 0.01, "rating_rate_high": 0.03, "outlier_rule": "price outside Q1-3*IQR .. Q3+3*IQR",
                        "demand_signal": "number of ratings (units sold are not in the data)",
@@ -201,6 +271,9 @@ for cat in a.categories.split(","):
     lo, hi = q1 - 3 * (q3 - q1), q3 + 3 * (q3 - q1)
     outliers = [r for r in items if not lo <= r["price"] <= hi]
     items = [r for r in items if lo <= r["price"] <= hi]
+    if a.holdout_per_cat:
+        items, held = split_holdout(cat, items)
+        holdout[cat] = held
     catalogues[cat] = items
     rated = [r for r in items if r["ratings"] > 0 and r["rating"]]
     total_ratings = sum(r["ratings"] for r in items)
@@ -374,6 +447,59 @@ if a.app_out:
     os.makedirs(os.path.dirname(os.path.abspath(a.app_out)), exist_ok=True)
     json.dump(app, open(a.app_out, "w"), separators=(",", ":"), ensure_ascii=False)
     print("wrote", a.app_out, f"{os.path.getsize(a.app_out) / 1e6:.1f} MB")
+
+if a.photo_set_out:
+    # The vision model never saw this catalogue, so any listing can test it; the benchmark's held-out
+    # listings come first so the pricing check downstream can reuse them. At most 5 per brand.
+    photos = {"version": 1, "generated": out["generated"], "categories": {}}
+    for cat, train in catalogues.items():
+        pool = holdout.get(cat, []) + [r for r in train if r not in holdout.get(cat, [])]
+        rng = random.Random(f"photos-{cat}")
+        head, tail = pool[: len(holdout.get(cat, []))], pool[len(holdout.get(cat, [])):]
+        rng.shuffle(tail)
+        per_brand, rows = collections.Counter(), []
+        for i, r in enumerate(head + tail):
+            if len(rows) >= a.photo_set_per_cat:
+                break
+            if per_brand[r["brand"]] >= 5 or not os.path.exists(os.path.join(a.retail, r["image"])):
+                continue
+            known = {k: r[k] for k in ("fabric", "neck", "sleeve", "pattern", "fit", "colour") if r[k] and r[k] != "Other"}
+            if len(known) < 2:
+                continue
+            per_brand[r["brand"]] += 1
+            rows.append({"image": r["image"], "attributes": known, "price": round(r["price"]), "held_out": i < len(head)})
+        photos["categories"][cat] = rows
+        print("photos", cat, len(rows), "of which held out", sum(r["held_out"] for r in rows))
+    os.makedirs(os.path.dirname(os.path.abspath(a.photo_set_out)), exist_ok=True)
+    json.dump(photos, open(a.photo_set_out, "w"), ensure_ascii=False)
+
+if a.holdout_per_cat:
+    bench = {"version": 1, "generated": out["generated"], "rule": split_holdout.__doc__.split("\n\n")[0].strip(), "categories": {}}
+    for cat, held in holdout.items():
+        train = catalogues[cat]
+        drop = {w for r in train + held for w in re.findall(r"[a-z]+", r["brand"].lower())}
+        t1, t2 = out["categories"][cat]["tier_cuts"]
+        rows = []
+        group = {b: i for i, b in enumerate(dict.fromkeys(r["brand"] for r in held))}
+        for r in held:
+            seg_n, seg_kw = segment_keywords(r, train, drop)
+            own = title_words(r["title"], drop)
+            rows.append({
+                # brand as a number only: listings of one brand are not independent, so intervals resample brands
+                "group": group[r["brand"]],
+                "attributes": {k: r[k] for k in ("fabric", "neck", "sleeve", "pattern", "fit", "colour") if r[k] and r[k] != "Other"},
+                "price": round(r["price"]), "ratings": r["ratings"],
+                "tier": "value" if r["price"] < t1 else ("premium" if r["price"] > t2 else "mid"),
+                "title": r["title"], "image": r["image"], "segment_listings": seg_n, "segment_keywords": seg_kw,
+                # demand keywords of the segment that are TRUE of this product (its own title uses them)
+                "truth_keywords": [w for w in seg_kw if w in own],
+            })
+        bench["categories"][cat] = {"held_out_brands": len({r["brand"] for r in held}), "listings": rows,
+                                    "median_ratings": q([r["ratings"] for r in held], 0.5)}
+        print("holdout", cat, len(rows), "listings from", bench["categories"][cat]["held_out_brands"], "brands")
+    os.makedirs(os.path.dirname(os.path.abspath(a.holdout_out)), exist_ok=True)
+    json.dump(bench, open(a.holdout_out, "w"), ensure_ascii=False)
+    print("wrote", a.holdout_out)
 
 os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
 json.dump(out, open(a.out, "w"), indent=2, ensure_ascii=False)

@@ -226,6 +226,11 @@ export function ResearchForm({ setup, market = [] }: { setup: Setup; market?: Ma
           ) : (
             <>
               <p className="text-sm text-ink-2">{t.market.formLead(market.reduce((n, o) => n + o.listings, 0).toLocaleString("en-IN"))}</p>
+              <PhotoFill
+                type={form.market.type}
+                known={market.map((o) => o.type)}
+                onFill={(m) => set("market", m)}
+              />
               <Choice label={t.market.type}>
                 <Pick on={!form.market.type} onClick={() => set("market", { type: "" })}>
                   {t.market.none}
@@ -387,6 +392,63 @@ function Pick({ on, onClick, children }: { on: boolean; onClick: () => void; chi
     >
       {children}
     </button>
+  );
+}
+
+type Filled = { type: MarketType | null; attributes: Partial<Record<MarketAttr, string>>; via: string };
+
+/** Reads the garment photo into the market fields (Milestone 2). The seller checks and edits them. */
+function PhotoFill({ type, known, onFill }: { type: MarketType | ""; known: MarketType[]; onFill: (m: Form["market"]) => void }) {
+  const { t } = useI18n();
+  const P = t.market.photo;
+  const id = useId();
+  const [state, setState] = useState<"idle" | "working" | "done" | "colourOnly" | "error">("idle");
+  const [error, setError] = useState("");
+
+  async function read(file: File) {
+    setState("working");
+    const body = new FormData();
+    body.set("photo", file);
+    if (type) body.set("type", type);
+    try {
+      const res = await fetch("/api/market/attributes", { method: "POST", body, headers: passcodeHeaders() });
+      const out = (await res.json()) as Filled & { error?: string };
+      if (!res.ok) throw new Error(out.error ?? `HTTP ${res.status}`);
+      if (!out.type || !known.includes(out.type)) {
+        setError(P.notGarment);
+        setState("error");
+        return;
+      }
+      onFill({ type: out.type, ...out.attributes });
+      setState(out.via === "pixels" ? "colourOnly" : "done");
+    } catch (err) {
+      setError((err as Error).message);
+      setState("error");
+    }
+  }
+
+  return (
+    <div className="rounded-xl border border-line bg-paper-2/60 p-4">
+      <p className="text-sm text-ink-2">{P.hint}</p>
+      <label htmlFor={id} className={`btn-ghost mt-3 inline-flex min-h-11 cursor-pointer items-center ${state === "working" ? "pointer-events-none opacity-60" : ""}`}>
+        {state === "working" ? P.working : P.button}
+      </label>
+      <input
+        id={id}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="sr-only"
+        disabled={state === "working"}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) void read(f);
+        }}
+      />
+      <p role="status" aria-live="polite" className={`mt-2 text-sm ${state === "error" ? "text-danger" : "text-ink-3"}`}>
+        {state === "done" ? P.done : state === "colourOnly" ? P.colourOnly : state === "error" ? `${P.failed}: ${error}` : ""}
+      </p>
+    </div>
   );
 }
 

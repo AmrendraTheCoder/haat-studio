@@ -70,6 +70,7 @@ function marketFacts(m: MarketPlan): string {
   return `
 Real marketplace data (computed in code from ${c.listings.toLocaleString("en-IN")} ${c.label} listings; use these numbers, never contradict them, and do not invent others):
 - Comparable listings sell at ₹${p.comparablePrice.p25}–₹${p.comparablePrice.p75} (median ₹${p.comparablePrice.median}); the recommended band is ₹${p.band[0]}–₹${p.band[1]} (${p.position} tier)${p.floorFor30 ? `; below ₹${p.floorFor30} the margin is under 30%` : ""}
+- Confidence in this band: ${p.confidence ?? "medium"}${p.confidence === "low" ? " (too few similar listings: call the price a rough guide, do not present it as certain)" : ""}${p.demandPeak ? `\n- Demand concentrates at ₹${p.demandPeak.range[0]}–₹${p.demandPeak.range[1]}` : ""}${p.effects?.length ? `\n- ${p.effects.map((e) => `${e.value} sells at a median ₹${e.medianPrice} against ₹${e.vs.medianPrice} for ${e.vs.value}`).join("; ")}` : ""}
 - Median discount shown on listings: ${c.medianDiscount ?? "unknown"}%; price and discount are at most weakly related to demand
 - Words in the titles of the best-selling listings: ${[...m.seo.keywordsUsed, ...m.seo.keywordsToConsider].slice(0, 10).join(", ")}
 - Under-supplied (more demand than listings): ${m.positioning.underSupplied.map((u) => `${u.value} ${u.attribute}`).join(", ") || "none clear"}

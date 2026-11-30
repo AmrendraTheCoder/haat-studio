@@ -7,7 +7,7 @@ import { radioKeyDown, rovingTabIndex } from "@/lib/client/roving";
 import { useI18n } from "@/lib/i18n/client";
 import { messages } from "@/lib/i18n/messages";
 import { ALL_SAMPLES, PRESETS, type SampleGarment } from "@/lib/presets";
-import { STANDARD_SEED, bestPresetFor, categoryCounts, filterPresets, filterSamples, fitFor, parseSeed, type CategoryFilter, type GenderFilter, type WearingFilter } from "@/lib/ui/catalogue";
+import { STANDARD_SEED, bestPresetFor, blocksOutfit, categoryCounts, filterPresets, filterSamples, fitFor, parseSeed, type CategoryFilter, type GenderFilter, type WearingFilter } from "@/lib/ui/catalogue";
 import type { Setup } from "@/lib/site";
 import { ActionBar, Choices, Dropzone, ICONS, Notice, QuotaMeter } from "./parts";
 import { QUALITY_STEPS, type ModelChoice } from "@/lib/tryon/types";
@@ -259,7 +259,7 @@ export function ModelStep({
   const better = mismatch && category ? bestPresetFor(installed, category) : undefined;
   const presetText = (id: string, fallback: { label: string; note: string }) => m.presets[id] ?? fallback;
   const seedBad = parseSeed(seedText) === null;
-  const reason = !inputs.person ? m.reasonNoPerson : seedBad ? X.seedError : null;
+  const reason = !inputs.person ? m.reasonNoPerson : blocksOutfit(chosen, category) ? m.reasonDress : seedBad ? X.seedError : null;
   const setSeed = (n: number) => {
     setSeedText(String(n));
     onSeed(n);
@@ -411,7 +411,7 @@ export function ModelStep({
         <div className="mt-3">
           <Notice tone="warn">
             <strong>{m.mismatch(presetText(mismatch.id, mismatch).label, t.product.categoryOne[category])}</strong>{" "}
-            {mismatch.wearing === "one-piece" && category === "bottoms" ? m.mismatchDress : m.mismatchOther}{" "}
+            {mismatch.wearing === "one-piece" ? m.mismatchDress : m.mismatchOther}{" "}
             {better && (
               <button type="button" className="min-h-11 font-semibold underline" onClick={() => onPerson({ kind: "preset", id: better.id })}>
                 {m.useInstead(presetText(better.id, better).label)}

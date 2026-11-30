@@ -5,7 +5,7 @@ import { env } from "@/lib/env";
 import { PRESETS } from "@/lib/presets";
 import { echo } from "./echo";
 import { fashnLoraSpace, fashnSpace } from "./fashn-space";
-import { localLora } from "./local-lora";
+import { localFashn, localLora } from "./local-lora";
 import { diskStore } from "./store";
 import { TEST_ENGINES } from "@/lib/engines";
 import { gpuLedger } from "./quota-ledger";
@@ -17,6 +17,7 @@ const ENGINES: Record<string, () => Engine> = {
   "fashn-space": () => fashnSpace(),
   "fashn-lora-space": () => fashnLoraSpace(),
   "local-lora": () => localLora(),
+  "local-fashn": () => localFashn(),
   echo: () => echo(),
 };
 

@@ -23,6 +23,10 @@ import { EngineError, QUALITY_STEPS, type Engine } from "./types";
  * loading, 4.8 GB peak); at full size the run was killed for lack of memory.
  */
 export const LOCAL_LORA_ID = "local-lora";
+export const LOCAL_FASHN_ID = "local-fashn";
+
+/** The standard model on this computer, at half size: makes photos when every Space is full. */
+export const localFashn = (o: LocalLoraOptions = {}) => localLora({ ...o, lora: false });
 
 /** Measured on the project's 8 GB M3 at half size: 2.7 s a sampling step, about 30 s to load. */
 const SECONDS_PER_STEP_LAPTOP = 2.7;
@@ -34,6 +38,8 @@ export interface LocalLoraOptions {
   adapter?: string;
   timeoutMs?: number;
   scale?: number;
+  /** false = the standard model on this computer (no adapter): the fallback when every Space is full. */
+  lora?: boolean;
   /** Injected in tests. */
   spawn?: (cmd: string, args: string[], opts: { cwd: string }) => ChildProcess;
   exists?: (p: string) => boolean;
@@ -51,19 +57,20 @@ export function localLora(o: LocalLoraOptions = {}): Engine {
   const exists = o.exists ?? ((p: string) => existsSync(/*turbopackIgnore: true*/ p));
   const spawn = o.spawn ?? ((cmd, args, opts) => nodeSpawn(cmd, args, { ...opts, stdio: ["ignore", "pipe", "pipe"] }));
 
+  const useLora = o.lora ?? true;
   const missing = !exists(python)
     ? `the Python environment is missing (${o.python ?? e.ML_PYTHON}); run the setup in ml/README.md`
     : !exists(path.join(/*turbopackIgnore: true*/ mlDir, "weights", "model.safetensors"))
       ? "the FASHN weights are missing (ml/weights); run ml/scripts/download_weights.py"
-      : !exists(adapter)
+      : useLora && !exists(adapter)
         ? `the LoRA adapter is missing (${o.adapter ?? e.LORA_ADAPTER}); train one with ml/run_lora_pipeline.sh`
         : undefined;
 
   return {
-    id: LOCAL_LORA_ID,
-    label: "FASHN VTON 1.5 + Haat LoRA · this computer",
-    variant: "tuned",
-    adapter: adapterName(adapter),
+    id: useLora ? LOCAL_LORA_ID : LOCAL_FASHN_ID,
+    label: useLora ? "FASHN VTON 1.5 + Haat LoRA · this computer" : "FASHN VTON 1.5 · this computer",
+    variant: useLora ? "tuned" : "base",
+    ...(useLora && { adapter: adapterName(adapter) }),
     local: true,
     timeoutMs: o.timeoutMs ?? e.LOCAL_LORA_TIMEOUT_MS,
     configured: !missing,
@@ -79,7 +86,7 @@ export function localLora(o: LocalLoraOptions = {}): Engine {
           path.join(/*turbopackIgnore: true*/ mlDir, "scripts", "sample.py"),
           "--person", person, "--garment", garment, "--out", out,
           "--category", input.settings.category, "--photo-type", input.settings.photoType,
-          "--steps", String(steps), "--seed", String(input.settings.seed), "--lora", adapter, "--scale", String(scale),
+          "--steps", String(steps), "--seed", String(input.settings.seed), ...(useLora ? ["--lora", adapter] : []), "--scale", String(scale),
           ...(input.masked ? ["--masked"] : []),
         ];
         onEvent({ type: "running", etaSeconds: Math.round(steps * SECONDS_PER_STEP_LAPTOP + LOAD_SECONDS) });

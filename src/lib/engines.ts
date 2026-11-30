@@ -2,6 +2,7 @@
 export const ENGINE_NAMES: Record<string, string> = {
   "fashn-space": "FASHN VTON 1.5",
   "local-lora": "FASHN VTON 1.5 + Haat LoRA (this computer)",
+  "local-fashn": "FASHN VTON 1.5 (this computer)",
   "fashn-lora-space": "FASHN VTON 1.5 + Haat LoRA",
   echo: "Echo test engine",
 };

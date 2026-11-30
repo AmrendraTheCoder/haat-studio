@@ -9,6 +9,7 @@ import { readEvents } from "@/lib/client/events";
 import { useI18n } from "@/lib/i18n/client";
 import type { Messages } from "@/lib/i18n/messages";
 import { PRESETS, type SampleGarment } from "@/lib/presets";
+import { presetFor } from "@/lib/ui/catalogue";
 import type { Setup } from "@/lib/site";
 import type { ResultMeta, StreamEvent } from "@/lib/tryon/types";
 import { formatWait } from "@/lib/wait";
@@ -435,7 +436,15 @@ export function StudioApp({
                 setInputs((i) => ({ ...i, garment: null }));
               }}
               onSample={(s) => void pickSample(s)}
-              onCategory={(category) => setInputs((i) => ({ ...i, category }))}
+              onCategory={(category) =>
+                setInputs((i) => {
+                  // A top or bottom needs a model in separates: switch away from the dress preset by itself.
+                  if (i.person?.kind !== "preset") return { ...i, category };
+                  const current = PRESETS.find((p) => p.id === (i.person as { id: string }).id);
+                  const next = presetFor(current, PRESETS.filter((p) => setup.presets.includes(p.id)), category);
+                  return { ...i, category, person: next ? { kind: "preset", id: next.id } : i.person };
+                })
+              }
               onPhotoType={(photoType) => setInputs((i) => ({ ...i, photoType }))}
               onContinue={() => setView("model")}
             />

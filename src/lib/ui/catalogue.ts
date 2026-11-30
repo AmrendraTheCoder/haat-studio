@@ -62,6 +62,20 @@ export function bestPresetFor(presets: Preset[], category: Category): Preset | u
   return presets.filter((p) => p.suits.includes(category)).sort((a, b) => a.suits.indexOf(category) - b.suits.indexOf(category))[0];
 }
 
+/**
+ * A top or bottom on a model wearing a one-piece has nothing separate to replace: the AI either
+ * turns the garment into a dress or invents the rest of the outfit. That combination is blocked.
+ */
+export function blocksOutfit(preset: Preset | undefined, category: Category | null): boolean {
+  return Boolean(preset && category && category !== "one-pieces" && preset.wearing === "one-piece");
+}
+
+/** The model to use for a garment type: the current one if it suits, else the best installed one. */
+export function presetFor(current: Preset | undefined, installed: Preset[], category: Category): Preset | undefined {
+  if (current && current.suits.includes(category)) return current;
+  return bestPresetFor(installed, category) ?? current;
+}
+
 export const MAX_SEED = 2 ** 31 - 1;
 export const STANDARD_SEED = 42;
 

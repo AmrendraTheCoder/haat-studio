@@ -245,3 +245,77 @@ describe("masked mode (replace only the garment's region)", () => {
     expect(args).toContain("--masked");
   });
 });
+
+describe("FASHN Space copies", () => {
+  it("moves to the next copy when a Space is full or down, without waiting", async () => {
+    const e = fashnSpace("hf_x", ["official", "copy-a", "copy-b"], [0]);
+    const tried: string[] = [];
+    e.runOnce = async (_i, _o, _s, space) => {
+      tried.push(space);
+      if (space === "official") throw new EngineError("This application is currently busy. Please try again.", "unavailable");
+      if (space === "copy-a") throw new EngineError("could not reach the Space: 503", "unavailable");
+      return png;
+    };
+    const events: EngineEvent[] = [];
+    await e.run({ garment: Buffer.from("g"), person: Buffer.from("p"), settings }, (ev) => events.push(ev), new AbortController().signal);
+    expect(tried).toEqual(["official", "copy-a", "copy-b"]);
+    expect(events.some((ev) => ev.type === "queued")).toBe(false);
+  });
+
+  it("stops at once on a quota refusal: every copy spends the same token's quota", async () => {
+    const e = fashnSpace("hf_x", ["official", "copy-a"], [0]);
+    const tried: string[] = [];
+    e.runOnce = async (_i, _o, _s, space) => {
+      tried.push(space);
+      throw new EngineError("You have exceeded your ZeroGPU runs limit", "quota");
+    };
+    await expect(e.run({ garment: Buffer.from("g"), person: Buffer.from("p"), settings }, () => {}, new AbortController().signal)).rejects.toThrow(/runs limit/);
+    expect(tried).toEqual(["official"]);
+  });
+
+  it("uses FASHN's own Space first, then the public copies", async () => {
+    const { FASHN_MIRRORS, FASHN_SPACE } = await import("@/lib/tryon/fashn-space");
+    expect(FASHN_SPACE).toBe("fashn-ai/fashn-vton-1.5");
+    expect(FASHN_MIRRORS.length).toBeGreaterThan(0);
+  });
+});
+
+describe("no invented outfit: tops and bottoms need a model in separates", () => {
+  it("blocks a top or bottom on the model in a dress and picks a model that suits", async () => {
+    const { blocksOutfit, presetFor } = await import("@/lib/ui/catalogue");
+    const { PRESETS } = await import("@/lib/presets");
+    const dress = PRESETS.find((p) => p.id === "standing-women")!;
+    expect(blocksOutfit(dress, "tops")).toBe(true);
+    expect(blocksOutfit(dress, "bottoms")).toBe(true);
+    expect(blocksOutfit(dress, "one-pieces")).toBe(false);
+    expect(blocksOutfit(PRESETS.find((p) => p.id === "casual-women"), "tops")).toBe(false);
+    expect(presetFor(dress, PRESETS, "tops")?.wearing).toBe("separates");
+    expect(presetFor(dress, PRESETS, "one-pieces")?.id).toBe("standing-women");
+  });
+
+  it("never pairs a sample top or bottom with a model in a one-piece", async () => {
+    const { ALL_SAMPLES, PRESETS } = await import("@/lib/presets");
+    for (const s of ALL_SAMPLES.filter((x) => x.category !== "one-pieces")) {
+      expect(PRESETS.find((p) => p.id === s.preset)?.wearing).toBe("separates");
+    }
+  });
+});
+
+describe("local Standard engine", () => {
+  it("runs the sampler without an adapter as a base engine", async () => {
+    const { localFashn } = await import("@/lib/tryon/local-lora");
+    let args: string[] = [];
+    const spawn = (_cmd: string, a: string[]) => {
+      args = a;
+      const child = Object.assign(new EventEmitter(), { stdout: Object.assign(new EventEmitter(), { resume: () => {} }), stderr: new EventEmitter(), kill: () => true }) as unknown as ChildProcess;
+      setTimeout(() => (writeFileSync(a[a.indexOf("--out") + 1], png), child.emit("close", 0, null)), 5);
+      return child;
+    };
+    const e = localFashn({ root: "/proj", python: "py", exists: (p) => !p.endsWith(".safetensors") || p.includes("model.safetensors"), spawn });
+    expect(e).toMatchObject({ id: "local-fashn", variant: "base", local: true, configured: true });
+    expect(e.adapter).toBeUndefined();
+    await e.run({ garment: Buffer.from("g"), person: Buffer.from("p"), settings }, () => {}, new AbortController().signal);
+    expect(args).not.toContain("--lora");
+    expect(args).toContain("--scale");
+  });
+});

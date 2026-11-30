@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/i18n/client";
 import { ALL_SAMPLES, PRESETS } from "@/lib/presets";
 import type { Setup } from "@/lib/site";
 import { QUALITY_STEPS } from "@/lib/tryon/types";
-import { STANDARD_SEED, costKind, createBlock, fitFor } from "@/lib/ui/catalogue";
+import { STANDARD_SEED, blocksOutfit, costKind, createBlock, fitFor } from "@/lib/ui/catalogue";
 import { localMinutes } from "./Steps";
 import { ActionBar, QuotaMeter } from "./parts";
 import type { Inputs, View } from "./types";
@@ -30,7 +30,7 @@ export function ReviewStep({ inputs, setup, onEdit, onCreate }: { inputs: Inputs
   const quota = setup.quota;
   const chosen = setup.models[inputs.model];
   const block = createBlock({ garment: Boolean(garment), category: Boolean(category), person: Boolean(person), configured: chosen.available });
-  const reason = block === "incomplete" ? t.studio.steps.finishEarlier : block === "off" ? (inputs.model === "tuned" ? t.tuned.offSite : t.tuned.unavailable(chosen.reason ?? "")) : null;
+  const reason = blocksOutfit(preset, category) ? t.model.reasonDress : block === "incomplete" ? t.studio.steps.finishEarlier : block === "off" ? (inputs.model === "tuned" ? t.tuned.offSite : t.tuned.unavailable(chosen.reason ?? "")) : null;
 
   const kind = costKind({ test, photosLeft: quota ? quota.photosLeft : null });
   const cost = inputs.model === "tuned" && chosen.local ? t.tuned.local(localMinutes(inputs.quality)) : kind === "test" ? R.costTest : kind === "unknown" ? R.costUnknown : R.cost(quota?.photosLeft ?? 0);

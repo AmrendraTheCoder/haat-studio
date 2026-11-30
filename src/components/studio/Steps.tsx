@@ -510,7 +510,7 @@ export function ModelStep({
         reason={
           reason ??
           (!setup.models[inputs.model].available
-            ? t.tuned.unavailable(setup.models[inputs.model].reason ?? "")
+            ? inputs.model === "tuned" ? t.tuned.offSite : t.tuned.unavailable(setup.models[inputs.model].reason ?? "")
             : setup.quota?.photosLeft === 0 && !setup.models[inputs.model].local
               ? t.quota.likelyRefused
               : m.expectation)
@@ -592,7 +592,7 @@ function ModelPicker({ setup, value, quality, onChange }: { setup: Setup; value:
                 {o === "tuned" && <span className="rounded-full bg-accent/10 px-2 py-0.5 text-2xs font-semibold text-accent-strong">LoRA</span>}
               </span>
               <span className="text-xs text-ink-3">{T.options[o].hint}</span>
-              {!avail.available && <span className="text-2xs text-ink-3">{T.unavailable(avail.reason ?? "")}</span>}
+              {!avail.available && <span className="text-2xs text-ink-3">{o === "tuned" ? T.offSite : T.unavailable(avail.reason ?? "")}</span>}
             </button>
           );
         })}

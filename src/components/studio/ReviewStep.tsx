@@ -30,7 +30,7 @@ export function ReviewStep({ inputs, setup, onEdit, onCreate }: { inputs: Inputs
   const quota = setup.quota;
   const chosen = setup.models[inputs.model];
   const block = createBlock({ garment: Boolean(garment), category: Boolean(category), person: Boolean(person), configured: chosen.available });
-  const reason = block === "incomplete" ? t.studio.steps.finishEarlier : block === "off" ? t.tuned.unavailable(chosen.reason ?? "") : null;
+  const reason = block === "incomplete" ? t.studio.steps.finishEarlier : block === "off" ? (inputs.model === "tuned" ? t.tuned.offSite : t.tuned.unavailable(chosen.reason ?? "")) : null;
 
   const kind = costKind({ test, photosLeft: quota ? quota.photosLeft : null });
   const cost = inputs.model === "tuned" && chosen.local ? t.tuned.local(localMinutes(inputs.quality)) : kind === "test" ? R.costTest : kind === "unknown" ? R.costUnknown : R.cost(quota?.photosLeft ?? 0);

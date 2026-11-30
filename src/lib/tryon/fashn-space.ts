@@ -39,15 +39,40 @@ export function fashnLoraSpace(space = env().LORA_SPACE, token = env().HF_TOKEN,
 /** "ml/runs/laptop-v1/lora-best.safetensors" → "laptop-v1": the training run names the adapter. */
 export const adapterName = (file: string) => file.split(/[\\/]/).slice(-2, -1)[0] || file.replace(/\.safetensors$/, "");
 
-export function fashnSpace(token = env().HF_TOKEN, space = FASHN_SPACE): Engine {
+/**
+ * FASHN's public Space has one shared queue. When it is full, Gradio refuses new jobs at once with
+ * "This application is currently busy. Please try again." Nothing is spent, so the engine waits
+ * and tries again a few times (while the seller sees "waiting for a free GPU") before giving up.
+ */
+export const BUSY_RETRY_SECONDS = [15, 30, 45];
+export const isBusy = (e: unknown) => e instanceof EngineError && /currently busy|queue is full|too many requests/i.test(e.message);
+
+const pause = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const t = setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => (clearTimeout(t), reject(signal.reason)), { once: true });
+  });
+
+export function fashnSpace(token = env().HF_TOKEN, space = FASHN_SPACE, retrySeconds: number[] = BUSY_RETRY_SECONDS): Engine & { runOnce: Engine["run"] } {
   return {
+    async run(input, onEvent, signal) {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          return await this.runOnce(input, onEvent, signal);
+        } catch (err) {
+          if (!isBusy(err) || attempt >= retrySeconds.length || signal.aborted) throw err;
+          onEvent({ type: "queued", position: null, etaSeconds: retrySeconds[attempt] });
+          await pause(retrySeconds[attempt] * 1000, signal);
+        }
+      }
+    },
     id: "fashn-space",
     label: "FASHN VTON 1.5 · Hugging Face ZeroGPU",
     variant: "base",
     configured: Boolean(token),
     missing: token ? undefined : "HF_TOKEN is not set — anonymous calls get no ZeroGPU quota",
 
-    async run(input, onEvent, signal) {
+    async runOnce(input, onEvent, signal) {
       let client: Client;
       try {
         client = await Client.connect(space, {
@@ -119,7 +144,7 @@ export function classify(status: Pick<Status, "message" | "title">): EngineError
     const seconds = wait ? Number(wait[1]) * 3600 + Number(wait[2]) * 60 + Number(wait[3]) : undefined;
     return new EngineError(text, "quota", seconds);
   }
-  if (/no gpu was available|gpu task aborted|worker error|sleeping|building|restart/i.test(text)) {
+  if (/no gpu was available|gpu task aborted|worker error|sleeping|building|restart|currently busy|queue is full|too many requests/i.test(text)) {
     return new EngineError(text, "unavailable");
   }
   if (/please upload/i.test(text)) return new EngineError(text, "input");

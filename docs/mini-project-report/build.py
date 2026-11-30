@@ -148,13 +148,19 @@ save(fig, "cache.pdf")
 
 # quota
 ledger = load("data/gpu-quota.json")
-per = round(med([r["ms"] / 1000 for r in ledger["runs"][-10:]]))
+# The ledger keeps only the last 24 h of runs, so these come from the saved photos (permanent):
+# GPU time of each app-made photo = total time minus time in the queue.
+from datetime import datetime as _dt
+_gpu = lambda j: (j["totalMs"] - j["queueMs"]) / 1000  # noqa: E731
+_at = lambda j: _dt.fromisoformat(j["createdAt"].replace("Z", "+00:00")).timestamp() * 1000  # noqa: E731
+per = round(med([_gpu(j) for j in runs[-10:]]))
 limit = ledger["runsLimit"]["runs"]
-used = sum(r["ms"] for r in ledger["runs"] if r["at"] < ledger["refusal"]["at"]) / 1000
-first_day = [r for r in ledger["runs"] if r["at"] < ledger["refusal"]["at"]]
+refused_at = ledger["refusal"]["at"]
+first_day = [j for j in runs if refused_at - 86_400_000 <= _at(j) < refused_at]
 val("PerPhoto", per)
 val("RunsLimit", limit)
-val("UsedAtRefusal", f"{sum(r['ms'] for r in first_day) / 1000:.0f}")
+val("UsedAtRefusal", f"{sum(_gpu(j) for j in first_day):.0f}")
+val("RunsAtRefusal", len(first_day))
 photosFit = lambda left: (math.floor((left - 60) / per) + 1) if left >= 60 else 0  # noqa: E731
 xs = list(range(0, 11))
 byT = [photosFit(300 - per * k) for k in xs]

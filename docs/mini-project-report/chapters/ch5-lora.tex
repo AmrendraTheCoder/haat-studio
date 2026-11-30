@@ -203,7 +203,7 @@ Inference cost & unchanged & unchanged when merged\\
 \label{fig:compute}
 \end{figure}
 
-\section{How a Photograph Will Be Produced after Integration}
+\section{How a Photograph Is Produced with the Haat-tuned AI}
 \label{sec:integration}
 
 The adapter is part of the application. In the studio the seller now chooses the \emph{try-on AI}: \emph{Standard} (FASHN VTON 1.5 as released) or \emph{Haat-tuned} (the same network with the adapter of Section~\ref{sec:e6}). Each engine declares which of the two it serves, and \texttt{studio.start()} tries only the engines of the chosen variant; everything else in Chapter~3 (cache, job sharing, the GPU lock, the error chain and the output guardrails) is unchanged. Tuned results are stored under their own cache keys (\texttt{tuned:<adapter>}), so a base photograph is never served for a tuned request, and the cache keys of base requests did not change. Two engines serve the tuned variant:

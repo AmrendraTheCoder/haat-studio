@@ -149,6 +149,19 @@ const off = (d: Draft) => (d.price && d.mrp && d.mrp > d.price ? discountPct({ p
 const saved = (d: Draft) => (d.price && d.mrp ? savings({ price: d.price, mrp: d.mrp }) : null);
 const priceText = (d: Draft) => (d.price ? inr(d.price) : "₹ —");
 
+/**
+ * The shop name as a letter-spaced line, sized to fit; a long name that still does not fit at the
+ * smallest size drops the spacing rather than running off the edge. Sets the font.
+ */
+function shopLine(ctx: Ctx, d: Draft, size: number, maxWidth: number): string {
+  const raw = d.shopName || label(d) || d.words.yourShop;
+  for (const text of [spaced(raw), upper(raw)]) {
+    fit(ctx, text, (s) => mono(s, 500), size, maxWidth, 16);
+    if (ctx.measureText(text).width <= maxWidth) return text;
+  }
+  return wrap(ctx, upper(raw), maxWidth, 1)[0];
+}
+
 /* ── Shapes ── */
 
 const rounded = (b: Box, r: number) => (ctx: Ctx) => ctx.roundRect(b.x, b.y, b.w, b.h, r);
@@ -356,12 +369,11 @@ function classic(ctx: Ctx, a: Assets, d: Draft, look: Look, c: Colours, W: numbe
 function magazine(ctx: Ctx, img: HTMLImageElement, d: Draft, look: Look, c: Colours, W: number, H: number): Box {
   const story = look.format === "story";
   const top = story ? 190 : 130;
-  const bottom = story ? 340 : look.format === "post" ? 260 : 230;
+  const bottom = story ? 340 : look.format === "post" ? 270 : 256;
   const m = 56;
   ctx.fillStyle = c.soft;
   ctx.textAlign = "center";
-  const shop = spaced(d.shopName || label(d) || d.words.yourShop);
-  fit(ctx, shop, (s) => mono(s, 500), 30, W - m * 2);
+  const shop = shopLine(ctx, d, 30, W - m * 2);
   ctx.fillText(shop, W / 2, top / 2 + 12);
   ctx.textAlign = "left";
   const box = { x: m, y: top, w: W - m * 2, h: H - top - bottom };
@@ -384,11 +396,21 @@ function magazine(ctx: Ctx, img: HTMLImageElement, d: Draft, look: Look, c: Colo
   ctx.fillText(priceText(d), W - m, y0 + 82);
   ctx.fillStyle = c.soft;
   const pct = off(d);
-  const subs = [pct !== null ? `${d.words.mrp} ${inr(d.mrp!)} · ${pct}% ${d.words.off}` : "", [d.offer, d.cta].filter(Boolean).join("  ·  ")].filter(Boolean);
-  subs.forEach((s, i) => {
-    fit(ctx, s, (z) => sans(z, 600), 27, W - m * 2 - 40);
-    ctx.fillText(s, W - m, y0 + 130 + i * 40);
-  });
+  if (pct !== null) {
+    const sub = `${d.words.mrp} ${inr(d.mrp!)} · ${pct}% ${d.words.off}`;
+    fit(ctx, sub, (z) => sans(z, 600), 27, priceW, 18);
+    ctx.fillText(sub, W - m, y0 + 130);
+  }
+  // The offer and the way to order share the last row, so a two-line name never runs into them.
+  const rowY = H - (story ? 90 : 42);
+  fit(ctx, d.cta, (z) => sans(z, 600), story ? 32 : 27, (W - m * 2) / 2);
+  ctx.fillText(d.cta, W - m, rowY);
+  if (d.offer) {
+    ctx.textAlign = "left";
+    ctx.fillStyle = c.accent;
+    fit(ctx, upper(d.offer), (z) => mono(z, 500), story ? 28 : 24, (W - m * 2) / 2 - 30, 14);
+    ctx.fillText(upper(d.offer), m, rowY);
+  }
   ctx.textAlign = "left";
   return box;
 }
@@ -397,14 +419,13 @@ function arch(ctx: Ctx, img: HTMLImageElement, d: Draft, look: Look, c: Colours,
   const story = look.format === "story";
   const square = look.format === "square";
   const top = story ? 170 : square ? 96 : 120;
-  const bottom = story ? 520 : square ? 310 : 390;
+  const bottom = story ? 600 : square ? 310 : 390;
   const aw = Math.min(story ? 860 : square ? 700 : 800, (H - top - bottom) * 1.5);
   const box = { x: (W - aw) / 2, y: top, w: aw, h: H - top - bottom };
 
   ctx.fillStyle = c.soft;
   ctx.textAlign = "center";
-  const shop = spaced(d.shopName || label(d) || d.words.yourShop);
-  fit(ctx, shop, (s) => mono(s, 500), 28, W - 160);
+  const shop = shopLine(ctx, d, 28, W - 160);
   ctx.fillText(shop, W / 2, top / 2 + 10);
 
   // An outline arch a little outside the photo: the jharokha window.
@@ -452,7 +473,7 @@ function arch(ctx: Ctx, img: HTMLImageElement, d: Draft, look: Look, c: Colours,
 
 function split(ctx: Ctx, img: HTMLImageElement, d: Draft, look: Look, c: Colours, W: number, H: number): Box {
   const story = look.format === "story";
-  const box = story ? { x: 0, y: 0, w: W, h: Math.round(H * 0.62) } : { x: 0, y: 0, w: Math.round(W * 0.58), h: H };
+  const box = story ? { x: 0, y: 0, w: W, h: Math.round(H * 0.64) } : { x: 0, y: 0, w: Math.round(W * 0.58), h: H };
   const block = story ? { x: 0, y: box.h, w: W, h: H - box.h } : { x: box.w, y: 0, w: W - box.w, h: H };
   photo(ctx, img, box, c.panel);
   ctx.fillStyle = c.accent;
@@ -462,41 +483,51 @@ function split(ctx: Ctx, img: HTMLImageElement, d: Draft, look: Look, c: Colours
   const x = block.x + pad;
   const tw = block.w - pad * 2;
   ctx.fillStyle = c.onAccent;
-  let y = block.y + (story ? 104 : 96);
-  const shop = spaced(d.shopName || label(d) || d.words.yourShop);
+  const y = block.y + (story ? 104 : 96);
   ctx.globalAlpha = 0.8;
-  fit(ctx, shop, (s) => mono(s, 500), story ? 28 : 22, tw, 14);
+  const shop = shopLine(ctx, d, story ? 28 : 22, tw);
   ctx.fillText(shop, x, y);
   ctx.globalAlpha = 1;
   ctx.fillRect(x, y + 22, 56, 4);
 
-  y += story ? 110 : look.format === "square" ? 130 : 220;
-  if (d.offer) {
-    fit(ctx, upper(d.offer), (s) => mono(s, 500), 24, tw, 14);
-    ctx.fillText(upper(d.offer), x, y);
-    y += 22;
-  }
-  const name = fitWrap(ctx, d.product.trim() || d.words.placeholder, (s) => display(s), story ? 88 : 58, tw, story ? 2 : 4, 34);
-  name.lines.forEach((l, i) => ctx.fillText(l, x, y + name.size + i * (name.size + 8)));
-  y += name.lines.length * (name.size + 8) + (story ? 36 : 20);
-
-  const priceSize = fit(ctx, priceText(d), (s) => sans(s, 900), story ? 132 : 92, tw, 44);
-  y += priceSize;
-  ctx.fillText(priceText(d), x, y);
+  // Everything below the shop name is measured first and stood on the foot of the block, above
+  // the order button, so the one gap is between the shop name and the product.
   const pct = off(d);
+  const ctaSize = fit(ctx, `${d.cta}  →`, (s) => sans(s, 700), story ? 36 : 28, tw - 50, 18);
+  const ctaTop = block.y + block.h - (story ? 96 : 64) - ctaSize * 1.9;
+  const name = fitWrap(ctx, d.product.trim() || d.words.placeholder, (s) => display(s), story ? 84 : 58, tw, story ? 2 : 4, 34);
+  ctx.font = sans(ctaSize, 700);
+  const ctaW = ctx.measureText(`${d.cta}  →`).width + ctaSize * 1.5 + 30;
+  // Only a story without an MRP has the price and the order button on one row.
+  const priceSize = fit(ctx, priceText(d), (s) => sans(s, 900), story ? 128 : 92, story && pct === null ? tw - ctaW : tw, 44);
+  const mrpRow = pct !== null ? (story ? 70 : 60) : 0;
+  const gap = story ? 30 : 22;
+  // In a story the order button sits on the price's row, to the right; elsewhere it has its own row.
+  let foot = story ? block.y + block.h - 110 : ctaTop - (story ? 0 : 54);
   if (pct !== null) {
-    y += 56;
     ctx.font = sans(30, 600);
     ctx.globalAlpha = 0.8;
     const mrp = inr(d.mrp!);
-    ctx.fillText(mrp, x, y);
+    ctx.fillText(mrp, x, foot);
     const mw = ctx.measureText(mrp).width;
-    strike(ctx, x, y, mw, 30, c.onAccent);
+    strike(ctx, x, foot, mw, 30, c.onAccent);
     ctx.globalAlpha = 1;
-    pill(ctx, `${pct}% ${d.words.off}`, x + mw + 20, y - 38, 26, c.onAccent, c.accent);
+    pill(ctx, `${pct}% ${d.words.off}`, x + mw + 20, foot - 38, 26, c.onAccent, c.accent);
+    ctx.fillStyle = c.onAccent;
+    foot -= mrpRow;
   }
-  const ctaSize = fit(ctx, `${d.cta}  →`, (s) => sans(s, 700), story ? 36 : 28, tw - 50, 18);
-  pill(ctx, `${d.cta}  →`, x, block.y + block.h - (story ? 96 : 64) - ctaSize * 1.9, ctaSize, c.accent, c.onAccent, "left", true);
+  ctx.font = sans(priceSize, 900);
+  ctx.fillText(priceText(d), x - 2, foot);
+  foot -= priceSize + gap;
+  ctx.font = display(name.size);
+  name.lines.forEach((l, i) => ctx.fillText(l, x, foot - (name.lines.length - 1 - i) * (name.size + 8)));
+  foot -= (name.lines.length - 1) * (name.size + 8) + name.size + 18;
+  if (d.offer) {
+    fit(ctx, upper(d.offer), (s) => mono(s, 500), story ? 26 : 24, tw, 14);
+    ctx.fillText(upper(d.offer), x, foot);
+  }
+  if (story) pill(ctx, `${d.cta}  →`, block.x + block.w - pad, block.y + block.h - 110 - ctaSize * 1.35, ctaSize, c.onAccent, c.accent, "right");
+  else pill(ctx, `${d.cta}  →`, x, ctaTop, ctaSize, c.accent, c.onAccent, "left", true);
   return box;
 }
 
@@ -520,75 +551,112 @@ function sale(ctx: Ctx, a: Assets, d: Draft, look: Look, c: Colours, W: number, 
   }
   ctx.globalAlpha = 0.85;
   ctx.fillStyle = c.onAccent;
-  const shop = spaced(d.shopName || label(d) || d.words.yourShop);
-  fit(ctx, shop, (s) => mono(s, 500), 26, W - P * 2 - 300, 14);
+  const shop = shopLine(ctx, d, 26, W - P * 2 - 300);
   ctx.fillText(shop, P, 96);
   ctx.globalAlpha = 1;
 
   const pct = off(d);
-  const bottom = story ? 610 : square ? 262 : 330;
-  const box = { x: 96, y: 0, w: W - 192, h: 0 };
-  if (square) {
-    // A square has no room for a headline above a tall photo: the photo card stands beside it,
-    // overlapping the last letter, so the person is not cut at the waist.
-    const cardX = 520;
+  const card = (box: Box) => {
+    ctx.shadowColor = "rgba(0,0,0,0.3)";
+    ctx.shadowBlur = 40;
+    ctx.shadowOffsetY = 16;
+    ctx.fillStyle = c.onAccent;
+    ctx.fillRect(box.x - 14, box.y - 14, box.w + 28, box.h + 28);
+    ctx.shadowColor = "transparent";
+    photo(ctx, a.photo, box, c.panel);
+    logoMark(ctx, a, box.x + 20, box.y + 20);
+    ctx.fillStyle = c.onAccent;
+  };
+  const mrp = pct !== null ? inr(d.mrp!) : "";
+  const cta = `${d.cta}  →`;
+
+  if (!story) {
+    // Two columns: the words stand in the left one, top and bottom, and a tall photo card fills the
+    // right one, so the whole garment shows and no letter hides behind the photo.
+    const cardX = 500;
+    const box = { x: cardX, y: 130, w: W - cardX - 64, h: H - 130 - (square ? 150 : 170) };
+    const cw = cardX - P - 40;
     if (pct !== null) {
-      const used = fit(ctx, `${pct}%`, (s) => sans(s, 900), 290, cardX - P + 60, 120);
-      ctx.fillText(`${pct}%`, P - 8, 420);
-      ctx.font = display(Math.round(used * 0.42), 500, true);
-      ctx.fillText(d.words.offBadge, P, 420 + used * 0.5);
+      const used = fit(ctx, `${pct}%`, (s) => sans(s, 900), 300, cw, 120);
+      const base = 150 + used * 0.78;
+      ctx.fillText(`${pct}%`, P - 6, base);
+      ctx.font = display(Math.round(used * 0.44), 500, true);
+      ctx.fillText(d.words.offBadge, P, base + used * 0.52);
     } else {
-      const head = fitWrap(ctx, upper(d.offer || d.words.newIn), (s) => sans(s, 900), 130, cardX - P - 30, 3, 60);
-      head.lines.forEach((l, i) => ctx.fillText(l, P - 4, 300 + i * head.size * 1.04));
+      const head = fitWrap(ctx, upper(d.offer || d.words.newIn), (s) => sans(s, 900), 124, cw, 3, 56);
+      head.lines.forEach((l, i) => ctx.fillText(l, P - 4, 170 + head.size * 0.8 + i * head.size * 1.06));
     }
-    Object.assign(box, { x: cardX, y: 130, w: W - cardX - 80, h: H - bottom - 130 - 24 });
-  } else {
-    const headSize = story ? 420 : 300;
-    const base = 136 + headSize * 0.74;
-    if (pct !== null) {
-      const used = fit(ctx, `${pct}%`, (s) => sans(s, 900), headSize, W * 0.64, 120);
-      ctx.fillText(`${pct}%`, P - 8, base);
-      const w = ctx.measureText(`${pct}%`).width;
-      ctx.font = display(Math.round(used * 0.34), 500, true);
-      ctx.fillText(d.words.offBadge, P + w + 18, base - used * 0.36);
-    } else {
-      const head = fitWrap(ctx, upper(d.offer || d.words.newIn), (s) => sans(s, 900), Math.round(headSize * 0.5), W - P * 2, 2, 70);
-      head.lines.forEach((l, i) => ctx.fillText(l, P - 4, base - (head.lines.length - 1 - i) * head.size * 1.02));
+    card(box);
+
+    // Bottom of the left column, built upwards from the last row.
+    let y = H - 84;
+    if (mrp) {
+      ctx.font = sans(30, 600);
+      ctx.globalAlpha = 0.8;
+      ctx.fillText(mrp, P, y);
+      const mw = ctx.measureText(mrp).width;
+      strike(ctx, P, y, mw, 30, c.onAccent);
+      ctx.globalAlpha = 1;
+      pill(ctx, `${d.words.youSave} ${inr(saved(d)!)}`, P + mw + 18, y - 36, 24, c.onAccent, c.accent);
+      y -= 62;
     }
-    box.y = base - (pct !== null ? 34 : -34);
-    box.h = H - bottom - box.y;
+    const priceSize = fit(ctx, priceText(d), (s) => sans(s, 900), square ? 88 : 100, cw, 40);
+    ctx.fillStyle = c.onAccent;
+    ctx.fillText(priceText(d), P - 2, y);
+    y -= priceSize + 14;
+    const name = fitWrap(ctx, d.product.trim() || d.words.placeholder, (s) => display(s), square ? 50 : 58, cw, 3, 34);
+    name.lines.forEach((l, i) => ctx.fillText(l, P, y - (name.lines.length - 1 - i) * (name.size + 8)));
+    y -= (name.lines.length - 1) * (name.size + 8) + name.size + 16;
+    if (pct !== null && d.offer) {
+      ctx.globalAlpha = 0.85;
+      fit(ctx, upper(d.offer), (s) => mono(s, 500), 24, cw, 14);
+      ctx.fillText(upper(d.offer), P, y);
+      ctx.globalAlpha = 1;
+    }
+    const ctaSize = 28;
+    pill(ctx, cta, W - 64, H - 58 - ctaSize * 1.9, ctaSize, c.onAccent, c.accent, "right");
+    return box;
   }
-  ctx.shadowColor = "rgba(0,0,0,0.3)";
-  ctx.shadowBlur = 40;
-  ctx.shadowOffsetY = 16;
-  ctx.fillStyle = c.onAccent;
-  ctx.fillRect(box.x - 14, box.y - 14, box.w + 28, box.h + 28);
-  ctx.shadowColor = "transparent";
-  photo(ctx, a.photo, box, c.panel);
-  logoMark(ctx, a, box.x + 20, box.y + 20);
+
+  // Story: the headline across the top, whole, and the photo card under it.
+  const bottom = 610;
+  const headSize = 420;
+  const base = 136 + headSize * 0.74;
+  const box = { x: 96, y: 0, w: W - 192, h: 0 };
+  if (pct !== null) {
+    const used = fit(ctx, `${pct}%`, (s) => sans(s, 900), headSize, W * 0.64, 120);
+    ctx.fillText(`${pct}%`, P - 8, base);
+    const w = ctx.measureText(`${pct}%`).width;
+    ctx.font = display(Math.round(used * 0.34), 500, true);
+    ctx.fillText(d.words.offBadge, P + w + 18, base - used * 0.36);
+    box.y = base + 40;
+  } else {
+    const head = fitWrap(ctx, upper(d.offer || d.words.newIn), (s) => sans(s, 900), Math.round(headSize * 0.5), W - P * 2, 2, 70);
+    const first = 150 + head.size * 0.8;
+    head.lines.forEach((l, i) => ctx.fillText(l, P - 4, first + i * head.size * 1.02));
+    box.y = first + (head.lines.length - 1) * head.size * 1.02 + 60;
+  }
+  box.h = H - bottom - box.y;
+  card(box);
 
   let y = H - bottom + 14;
-  ctx.fillStyle = c.onAccent;
   if (pct !== null && d.offer) {
-    y += story ? 70 : 48;
+    y += 70;
     ctx.globalAlpha = 0.85;
     ctx.font = mono(24, 500);
     ctx.fillText(upper(d.offer), P, y);
     ctx.globalAlpha = 1;
-  } else y += story ? 30 : 14;
-  const name = fitWrap(ctx, d.product.trim() || d.words.placeholder, (s) => display(s), story ? 72 : square ? 48 : 56, W - P * 2, story ? 2 : 1, 34);
-  y += name.size + (story ? 26 : 12);
+  } else y += 30;
+  const name = fitWrap(ctx, d.product.trim() || d.words.placeholder, (s) => display(s), 72, W - P * 2, 2, 34);
+  y += name.size + 26;
   name.lines.forEach((l, i) => ctx.fillText(l, P, y + i * (name.size + 8)));
   y += (name.lines.length - 1) * (name.size + 8);
-  const priceSize = story ? 108 : square ? 68 : 84;
-  y += priceSize + (story ? 30 : 12);
-  const ctaSize = story ? 36 : 28;
-  ctx.font = sans(ctaSize, 700);
-  const ctaW = story ? 0 : ctx.measureText(`${d.cta}  →`).width + ctaSize * 1.5 + 30;
-  const mrp = pct !== null ? inr(d.mrp!) : "";
+  const priceSize = 108;
+  y += priceSize + 30;
+  const ctaSize = 36;
   ctx.font = sans(Math.round(priceSize * 0.4), 600);
   const mw = mrp ? ctx.measureText(mrp).width + priceSize * 0.3 : 0;
-  fit(ctx, priceText(d), (s) => sans(s, 900), priceSize, W - P * 2 - ctaW - mw, 40);
+  fit(ctx, priceText(d), (s) => sans(s, 900), priceSize, W - P * 2 - mw, 40);
   ctx.fillText(priceText(d), P, y);
   if (mrp) {
     const x = P + ctx.measureText(priceText(d)).width + priceSize * 0.3;
@@ -598,11 +666,9 @@ function sale(ctx: Ctx, a: Assets, d: Draft, look: Look, c: Colours, W: number, 
     ctx.fillText(mrp, x, y);
     strike(ctx, x, y, ctx.measureText(mrp).width, small, c.onAccent);
     ctx.globalAlpha = 1;
+    pill(ctx, `${d.words.youSave} ${inr(saved(d)!)}`, P, y + 36, 32, c.onAccent, c.accent);
   }
-  if (story) {
-    if (pct !== null) pill(ctx, `${d.words.youSave} ${inr(saved(d)!)}`, P, y + 36, 32, c.onAccent, c.accent);
-    pill(ctx, `${d.cta}  →`, P, H - 96 - ctaSize * 1.9, ctaSize, c.accent, c.onAccent, "left", true);
-  } else pill(ctx, `${d.cta}  →`, W - P, y - ctaSize * 1.5, ctaSize, c.onAccent, c.accent, "right");
+  pill(ctx, cta, P, H - 96 - ctaSize * 1.9, ctaSize, c.accent, c.onAccent, "left", true);
   return box;
 }
 
@@ -622,8 +688,7 @@ function duo(ctx: Ctx, a: Assets, d: Draft, look: Look, c: Colours, W: number, H
   ctx.translate(box.x + box.w + side / 2 + 8, box.y + 6);
   ctx.rotate(Math.PI / 2);
   ctx.fillStyle = c.soft;
-  const shop = spaced(d.shopName || label(d) || d.words.yourShop);
-  fit(ctx, shop, (s) => mono(s, 500), 26, box.h * 0.55, 14);
+  const shop = shopLine(ctx, d, 26, box.h * 0.55);
   ctx.fillText(shop, 0, 0);
   ctx.fillStyle = c.accent;
   ctx.fillRect(0, 26, 56, 4);
@@ -811,26 +876,38 @@ function detailsSlide(ctx: Ctx, img: HTMLImageElement, d: Draft, look: Look, c: 
   const box = { x: W - P - pw, y: top, w: pw, h: H - top - 130 };
   photo(ctx, img, box, c.panel, rounded(box, 32));
 
-  const size = square ? 32 : 38;
-  const lh = Math.round(size * 1.3);
-  const tx = P + 68;
-  const tw = box.x - 40 - tx;
-  let y = top + 44;
+  // The lines share the photo's height as equal rows with a rule between them, so two lines or
+  // four fill the slide the same way.
+  const n = Math.max(d.details.length, 2);
+  const rowH = Math.min(box.h / n, square ? 190 : 250);
+  const size = square ? 36 : 44;
+  const lh = Math.round(size * 1.24);
+  const tx = P + 84;
+  const tw = box.x - 44 - tx;
+  const startY = top + (box.h - rowH * d.details.length) / 2;
   d.details.forEach((line, i) => {
+    const y0 = startY + i * rowH;
+    if (i > 0) {
+      ctx.fillStyle = c.soft;
+      ctx.globalAlpha = 0.3;
+      ctx.fillRect(P, y0, box.x - 44 - P, 2);
+      ctx.globalAlpha = 1;
+    }
+    ctx.font = sans(size, 600);
+    const lines = wrap(ctx, line, tw, Math.max(1, Math.floor((rowH - 24) / lh)));
+    const first = y0 + rowH / 2 - ((lines.length - 1) * lh) / 2 + size * 0.34;
     ctx.fillStyle = c.accent;
     ctx.beginPath();
-    ctx.arc(P + 24, y - size * 0.34, 24, 0, Math.PI * 2);
+    ctx.arc(P + 30, y0 + rowH / 2, 30, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = c.onAccent;
     ctx.textAlign = "center";
-    ctx.font = sans(24, 800);
-    ctx.fillText(String(i + 1), P + 24, y - size * 0.34 + 9);
+    ctx.font = sans(28, 800);
+    ctx.fillText(String(i + 1), P + 30, y0 + rowH / 2 + 10);
     ctx.textAlign = "left";
     ctx.fillStyle = c.ink;
     ctx.font = sans(size, 600);
-    const lines = wrap(ctx, line, tw, square ? 3 : 4);
-    lines.forEach((l, j) => ctx.fillText(l, tx, y + j * lh));
-    y += lines.length * lh + (square ? 22 : 34);
+    lines.forEach((l, j) => ctx.fillText(l, tx, first + j * lh));
   });
 }
 
@@ -841,9 +918,12 @@ function garmentSlide(ctx: Ctx, a: Assets, d: Draft, look: Look, c: Colours, W: 
   const gap = 28;
   const w = (W - P * 2 - gap) / 2;
   const h = H - top - 190;
-  const left = { x: P, y: top, w, h };
+  // The garment photo keeps its own shape (no bars around it), centred beside the model photo.
+  const g = a.garment ?? a.photo;
+  const gh = Math.min(h, Math.round((w * g.naturalHeight) / g.naturalWidth));
+  const left = { x: P, y: top + (h - gh) / 2, w, h: gh };
   const right = { x: P + w + gap, y: top, w, h };
-  photo(ctx, a.garment ?? a.photo, left, c.panel, rounded(left, 32), false);
+  photo(ctx, g, left, c.panel, rounded(left, 32), true);
   photo(ctx, a.photo, right, c.panel, rounded(right, 32));
   ctx.fillStyle = c.accent;
   ctx.beginPath();
@@ -858,7 +938,7 @@ function garmentSlide(ctx: Ctx, a: Assets, d: Draft, look: Look, c: Colours, W: 
   ctx.fillText("→", W / 2, top + h / 2 + 13);
   ctx.font = mono(24, 500);
   ctx.fillStyle = c.soft;
-  ctx.fillText(upper(d.words.garment), left.x + w / 2, top + h + 46);
+  ctx.fillText(upper(d.words.garment), left.x + w / 2, left.y + left.h + 46);
   ctx.fillText(upper(look.aiLabel ? `${d.words.onModel} · ${d.words.aiPhoto}` : d.words.onModel), right.x + w / 2, top + h + 46);
   ctx.textAlign = "left";
 }
@@ -870,25 +950,32 @@ function orderSlide(ctx: Ctx, d: Draft, look: Look, c: Colours, W: number, H: nu
   ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = c.onAccent;
   ctx.globalAlpha = 0.8;
-  const shop = spaced(d.shopName || d.words.yourShop);
-  fit(ctx, shop, (s) => mono(s, 500), 26, W - P * 2);
+  const shop = shopLine(ctx, d, 26, W - P * 2);
   ctx.fillText(shop, P, 124);
   ctx.globalAlpha = 1;
   ctx.fillRect(P, 146, 56, 4);
   fit(ctx, d.words.orderTitle, (s) => display(s), square ? 96 : 112, W - P * 2, 50);
   ctx.fillText(d.words.orderTitle, P, square ? 270 : 300);
 
-  let y = square ? 390 : 450;
-  const size = square ? 40 : 46;
+  // The steps share the space between the title and the handle card as equal rows.
+  const from = square ? 330 : 380;
+  const to = H - (square ? 300 : 340) - 30;
+  const rowH = Math.min((to - from) / Math.max(d.steps.length, 1), square ? 150 : 190);
+  const size = square ? 42 : 50;
+  const startY = from + (to - from - rowH * d.steps.length) / 2;
   d.steps.forEach((step, i) => {
-    ctx.globalAlpha = 0.55;
-    ctx.font = display(square ? 70 : 84, 500, true);
-    ctx.fillText(String(i + 1), P, y + 14);
+    const mid = startY + i * rowH + rowH / 2;
+    if (i > 0) {
+      ctx.globalAlpha = 0.25;
+      ctx.fillRect(P, mid - rowH / 2, W - P * 2, 2);
+    }
+    ctx.globalAlpha = 0.6;
+    ctx.font = display(square ? 84 : 104, 500, true);
+    ctx.fillText(String(i + 1), P, mid + (square ? 28 : 34));
     ctx.globalAlpha = 1;
     ctx.font = sans(size, 700);
-    const lines = wrap(ctx, step, W - P * 2 - 110, 2);
-    lines.forEach((l, j) => ctx.fillText(l, P + 110, y + j * (size + 10)));
-    y += lines.length * (size + 10) + (square ? 46 : 72);
+    const lines = wrap(ctx, step, W - P * 2 - 130, 2);
+    lines.forEach((l, j) => ctx.fillText(l, P + 130, mid - ((lines.length - 1) * (size + 10)) / 2 + size * 0.34 + j * (size + 10)));
   });
 
   const card = { x: P, y: H - (square ? 300 : 340), w: W - P * 2, h: square ? 140 : 160 };

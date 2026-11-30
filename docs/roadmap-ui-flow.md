@@ -128,3 +128,23 @@ wording by a native speaker; steps C for the other screens (only the post maker 
 - Seen in the browser: Duo at 4:5 and 1:1, Sale at 1:1 and 9:16, Arch and Split at 9:16.
 - Not seen: Duo and Magazine at 9:16; Split at 9:16 still leaves the lower part of its colour block
   empty.
+
+## 8. Design pass, 30 Nov 2026 (fourth)
+
+Every template was drawn at all three sizes on one sheet, with a short name and a long one, with and
+without an MRP, in English and Hindi, and the faults seen were fixed:
+
+- **Sale (4:5 and 1:1)** is now two columns: the discount, name and price stand in the left one and
+  a tall photo card fills the right one. Before, the photo hid the lower half of "19%" and was
+  cropped to a wide shape that cut the garment at the thigh.
+- **Sale (9:16)**: the headline is whole, the photo sits under it; an offer headline no longer runs
+  over the shop name.
+- **Split**: the name, price and MRP stand together at the foot of the colour block, so there is one
+  gap, not two. At 9:16 the MRP row no longer touches the price or the order button.
+- **Magazine**: the offer and the way to order have their own last row, so a two-line name cannot
+  run into them.
+- **Arch (9:16)**: a two-line name no longer pushes the price into the order button.
+- **Long shop names** drop their letter-spacing instead of running off the edge (all templates).
+- **Carousel**: detail lines and order steps are larger and share the slide as equal rows with a
+  rule between them; the garment photo keeps its own shape instead of sitting in a box with bars.
+- Not seen: a real phone, and the live site.

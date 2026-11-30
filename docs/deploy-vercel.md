@@ -19,8 +19,10 @@ Redeploy after changing them.
 
 ## Limits of this host
 
-- The project folder is read-only, so `DATA_DIR` defaults to `/tmp/haat-data`. Saved photos, the quota
-  ledger and research reports live on one instance and disappear when Vercel recycles it. A result
-  link can therefore stop working later; the Docker image on a host with a disk (`/data`) keeps them.
+- Every request can run on a different short-lived instance with its own `/tmp`. Connect a **Vercel Blob**
+  store (`vercel blob create-store <name> --access private --yes` in the linked project; free on Hobby):
+  its `BLOB_READ_WRITE_TOKEN` makes saved photos, the GPU quota ledger and research reports live in the
+  store, shared by every instance (`src/lib/blob.ts`). Without a store they fall back to `/tmp` and go
+  missing between requests (broken images, "Photos made: 0"). This project's store is `haat-studio-data`.
 - A running job lives in that instance's memory, so re-attaching from another tab may start fresh.
 - `/api/tryon` asks for 300 s (`maxDuration`), the most a Hobby project allows; a try-on takes about 32 s.

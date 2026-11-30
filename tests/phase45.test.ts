@@ -299,3 +299,41 @@ describe("zip", () => {
     }
   });
 });
+
+/* ── Brand colour, product record, carousel caption ── */
+import { onAccentFor } from "@/lib/posts/spec";
+import { postDraftSchema, productPatchSchema, stepsDone } from "@/lib/product/schema";
+
+describe("brand colour", () => {
+  it("picks dark text on a light colour and light text on a dark one", () => {
+    expect(onAccentFor("#f0d060")).toBe("#1d1914");
+    expect(onAccentFor("#ffffff")).toBe("#1d1914");
+    expect(onAccentFor("#7a1030")).toBe("#fffaf0");
+    expect(onAccentFor("#000000")).toBe("#fffaf0");
+  });
+});
+
+describe("product record", () => {
+  const post = { fields: { product: "Kurta set", price: "1299", mrp: "1599", offer: "", details: "Pure cotton" }, look: { format: "post", template: "badge", palette: "paper", fit: "fill", aiLabel: true }, kind: "carousel" };
+  it("accepts a post draft and a report link, and rejects anything else", () => {
+    expect(postDraftSchema.safeParse(post).success).toBe(true);
+    expect(productPatchSchema.safeParse({ researchId: "0123456789ab", post }).success).toBe(true);
+    expect(productPatchSchema.safeParse({ researchId: "../etc" }).success).toBe(false);
+    expect(postDraftSchema.safeParse({ ...post, look: { ...post.look, accent: "red" } }).success).toBe(false);
+  });
+  it("derives the three steps from what is saved", () => {
+    expect(stepsDone(null)).toEqual({ photo: true, listing: false, post: false });
+    expect(stepsDone({ researchId: "0123456789ab" })).toEqual({ photo: true, listing: true, post: false });
+  });
+});
+
+describe("carousel caption", () => {
+  const base: CaptionRequest = { post: postSchema.parse({ shopName: "", handle: "", product: "Cotton kurti", price: 1299, offer: "", cta: "dm" }), category: "tops", tone: "friendly", language: "english" };
+  it("invites a swipe only for a carousel, in the seller's language", () => {
+    expect(templateCaption(base, null).caption).not.toMatch(/swipe/i);
+    expect(templateCaption({ ...base, carousel: true }, null).caption).toMatch(/Swipe/);
+    expect(templateCaption({ ...base, carousel: true, language: "hindi" }, null).caption).toContain("स्वाइप");
+    expect(captionPrompt({ ...base, carousel: true }, null)).toMatch(/carousel/);
+    expect(captionPrompt(base, null)).not.toMatch(/carousel/);
+  });
+});

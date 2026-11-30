@@ -5,8 +5,10 @@ import { addSale, readSales, removeSale } from "@/lib/research/sales-store";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-/** GET → the report's sales log. */
-export async function GET(_req: Request, { params }: Ctx) {
+/** GET → the report's sales log. It is the seller's own record, so where a passcode is set it needs it. */
+export async function GET(req: Request, { params }: Ctx) {
+  const denied = requirePasscode(req);
+  if (denied) return denied;
   return Response.json(await readSales((await params).id));
 }
 

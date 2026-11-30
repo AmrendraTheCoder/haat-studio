@@ -9,8 +9,8 @@ import { REPORT_ID } from "./schema";
 
 /**
  * A report's sales log, stored beside the report (Vercel Blob on the website, DATA_DIR on a
- * laptop). There are no accounts: whoever has the report's link can read the log, and adding to it
- * needs the studio passcode, like everything else that writes.
+ * laptop). There are no accounts: reading the log and adding to it both need the studio passcode
+ * (where one is set), so the report's link alone does not show a seller's sales.
  */
 const file = (id: string) => path.resolve(process.cwd(), env().DATA_DIR, "research", "sales", `${id}.json`);
 const MAX_ENTRIES = 500;

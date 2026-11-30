@@ -14,6 +14,9 @@ import type { Messages } from "@/lib/i18n/messages";
 import type { EconomicsWarning, Report } from "@/lib/research/schema";
 import { label, type MarketPlan } from "@/lib/market/engines";
 import { readSetup } from "@/lib/site";
+import { ProductSteps } from "@/components/shared/ProductSteps";
+import { stepsDone } from "@/lib/product/schema";
+import { photoForReport, readProduct } from "@/lib/product/store";
 
 export async function generateMetadata({ params }: PageProps<"/research/[id]">): Promise<Metadata> {
   const [{ t }, report] = await Promise.all([getMessages(), params.then(({ id }) => readReport(id))]);
@@ -43,6 +46,8 @@ export default async function ReportPage({ params }: PageProps<"/research/[id]">
 
   const { answers: a, findings: f, economics: money, moments } = report;
   const ai = report.via !== "template";
+  const photoKey = await photoForReport(report.id);
+  const product = photoKey ? await readProduct(photoKey) : null;
   const allTags = [...f.hashtags.broad, ...f.hashtags.niche, ...f.hashtags.local];
 
   return (
@@ -54,6 +59,7 @@ export default async function ReportPage({ params }: PageProps<"/research/[id]">
           </Link>
           <PrintButton />
         </div>
+        <ProductSteps photoKey={photoKey} researchId={report.id} done={{ ...stepsDone(product), photo: Boolean(photoKey), listing: true }} active="listing" />
 
         <p className="kicker mt-6">{R.kicker(new Date(report.createdAt).toLocaleDateString(dateLocale, { dateStyle: "long" }))}</p>
         <h1 className="mt-2 h-page sm:text-4xl">

@@ -18,7 +18,7 @@ export type PostFormat = keyof typeof FORMATS;
 
 export const TEMPLATES = {
   panel: { label: "Classic", hint: "Photo card on top, details below" },
-  badge: { label: "Offer", hint: "Adds a discount sticker" },
+  badge: { label: "Sale", hint: "The discount as a big headline" },
   frame: { label: "Magazine", hint: "Quiet border, shop name on top" },
   arch: { label: "Arch", hint: "Photo in an arched window" },
   split: { label: "Split", hint: "Photo beside a bold colour block" },
@@ -68,6 +68,15 @@ export const inr = (rupees: number) => `₹${rupees.toLocaleString("en-IN")}`;
 /** Whole-number discount, or null when there is no MRP to compare against. */
 export const discountPct = (p: Pick<PostData, "price" | "mrp">) => (p.mrp ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : null);
 
+/** Dark or light text for a brand colour, by its relative luminance (WCAG). */
+export function onAccentFor(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? "#1d1914" : "#fffaf0";
+}
+
 /** Rupees saved against the MRP, or null when there is no MRP to compare against. */
 export const savings = (p: Pick<PostData, "price" | "mrp">) => (p.mrp && p.mrp > p.price ? p.mrp - p.price : null);
 
@@ -111,6 +120,8 @@ export const captionRequestSchema = z.object({
   language: z.enum(Object.keys(LANGUAGES) as [keyof typeof LANGUAGES, ...(keyof typeof LANGUAGES)[]]),
   /** A Phase 5 report to ground the caption in, when the seller has one. */
   researchId: z.string().regex(/^[0-9a-f]{12}$/).optional(),
+  /** The post is a carousel: the caption invites a swipe instead of repeating every detail. */
+  carousel: z.boolean().optional(),
 });
 export type CaptionRequest = z.infer<typeof captionRequestSchema>;
 

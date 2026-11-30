@@ -1,4 +1,4 @@
-import { FORMATS, PALETTES, discountPct, inr, savings, type Palette, type PostFormat, type Slide, type Template } from "./spec";
+import { FORMATS, PALETTES, discountPct, inr, onAccentFor, savings, type Palette, type PostFormat, type Slide, type Template } from "./spec";
 
 /**
  * Draws a post, or one slide of a carousel, onto a canvas. Browser-only.
@@ -41,6 +41,7 @@ export interface Draft {
     garment: string;
     onModel: string;
     orderTitle: string;
+    aiPhoto: string;
   };
 }
 
@@ -48,12 +49,20 @@ export interface Look {
   format: PostFormat;
   template: Template;
   palette: Palette;
+  /** "fill" crops the photo to fill its frame (how shops post); "whole" shows all of it on a plain backdrop. */
+  fit: "fill" | "whole";
+  /** The seller's own brand colour, replacing the palette's accent. "#rrggbb". */
+  accent?: string;
+  /** A small "AI try-on photo" line on the photo. */
+  aiLabel: boolean;
 }
 
 export interface Assets {
   photo: HTMLImageElement;
   /** The seller's own garment photo, for the "garment → on the model" slide. */
   garment: HTMLImageElement | null;
+  /** The shop's logo, drawn in a circle on the photo's corner. */
+  logo?: HTMLImageElement | null;
 }
 
 type Ctx = CanvasRenderingContext2D;
@@ -152,25 +161,45 @@ const archPath = (b: Box) => (ctx: Ctx) => {
   ctx.closePath();
 };
 
-/** The photo, whole (never cropped), on a blurred, dimmed copy of itself, inside any shape. */
-function photo(ctx: Ctx, img: HTMLImageElement, b: Box, fallback: string, shape: (ctx: Ctx) => void = (c) => c.rect(b.x, b.y, b.w, b.h)) {
+// Set by the entry points for the post being drawn.
+let FILL = true;
+
+/**
+ * The photo inside any shape. "fill" crops it to the frame, keeping the upper part (the face and the
+ * garment's top) when height has to go; "whole" shows all of it on the panel colour.
+ */
+function photo(ctx: Ctx, img: HTMLImageElement, b: Box, fallback: string, shape: (ctx: Ctx) => void = (c) => c.rect(b.x, b.y, b.w, b.h), fill = FILL) {
   ctx.save();
   ctx.beginPath();
   shape(ctx);
   ctx.clip();
   ctx.fillStyle = fallback;
   ctx.fillRect(b.x, b.y, b.w, b.h);
-  const cover = Math.max(b.w / img.naturalWidth, b.h / img.naturalHeight);
-  if ("filter" in ctx) {
-    ctx.filter = "blur(36px) brightness(0.8)";
-    ctx.drawImage(img, b.x + (b.w - img.naturalWidth * cover) / 2, b.y + (b.h - img.naturalHeight * cover) / 2, img.naturalWidth * cover, img.naturalHeight * cover);
-    ctx.filter = "none";
-  }
-  const scale = Math.min(b.w / img.naturalWidth, b.h / img.naturalHeight);
-  const dw = img.naturalWidth * scale;
-  const dh = img.naturalHeight * scale;
-  ctx.drawImage(img, b.x + (b.w - dw) / 2, b.y + (b.h - dh) / 2, dw, dh);
+  const iw = img.naturalWidth;
+  const ih = img.naturalHeight;
+  const scale = fill ? Math.max(b.w / iw, b.h / ih) : Math.min(b.w / iw, b.h / ih);
+  const dw = iw * scale;
+  const dh = ih * scale;
+  ctx.drawImage(img, b.x + (b.w - dw) / 2, b.y + (b.h - dh) * (fill ? 0.2 : 0.5), dw, dh);
   ctx.restore();
+}
+
+/** Logo on the photo's top-left corner; returns how far it pushes anything beside it. */
+function logoMark(ctx: Ctx, a: Assets, x: number, y: number, r = 46): number {
+  const img = a.logo;
+  if (!img) return 0;
+  ctx.save();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(x + r, y + r, r + 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x + r, y + r, r, 0, Math.PI * 2);
+  ctx.clip();
+  const s = Math.min((r * 2) / img.naturalWidth, (r * 2) / img.naturalHeight);
+  ctx.drawImage(img, x + r - (img.naturalWidth * s) / 2, y + r - (img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
+  ctx.restore();
+  return r * 2 + 18;
 }
 
 function pill(ctx: Ctx, text: string, x: number, y: number, size: number, bg: string, fg: string, align: "left" | "right" | "center" = "left", outline = false) {
@@ -280,23 +309,17 @@ function strike(ctx: Ctx, x: number, baseline: number, w: number, size: number, 
 
 /* ── Templates (a single post, and the cover of a carousel). Each returns where the photo is. ── */
 
-function classic(ctx: Ctx, img: HTMLImageElement, d: Draft, look: Look, c: Colours, W: number, H: number): Box {
+function classic(ctx: Ctx, a: Assets, d: Draft, look: Look, c: Colours, W: number, H: number): Box {
   const story = look.format === "story";
   const P = 64;
   const m = 36;
   const panelH = story ? 600 : look.format === "post" ? 420 : 340;
   const box = { x: m, y: m, w: W - m * 2, h: H - panelH - m };
-  photo(ctx, img, box, c.panel, rounded(box, 40));
+  photo(ctx, a.photo, box, c.panel, rounded(box, 40));
 
   const tag = label(d);
-  if (tag) pill(ctx, tag, box.x + 24, box.y + 24, 28, "rgba(0,0,0,0.5)", "#ffffff");
-  const badge = look.template === "badge";
-  if (badge) {
-    const pct = off(d);
-    const r = look.format === "square" ? 108 : 126;
-    if (pct !== null) sticker(ctx, box.x + box.w - r * 0.95, box.y + box.h - r * 0.55, r, c, `${pct}%`, d.words.offBadge);
-    else sticker(ctx, box.x + box.w - r * 0.95, box.y + box.h - r * 0.55, r, c, upper(d.offer || d.words.newIn), null);
-  }
+  const shift = logoMark(ctx, a, box.x + 24, box.y + 24);
+  if (tag) pill(ctx, tag, box.x + 24 + shift, box.y + (shift ? 42 : 24), 28, "rgba(0,0,0,0.5)", "#ffffff");
 
   // Laid out top-down with explicit gaps, so lines never touch whatever the
   // text; the order button sits on its own bottom row, clear of the price.
@@ -304,7 +327,7 @@ function classic(ctx: Ctx, img: HTMLImageElement, d: Draft, look: Look, c: Colou
   const nameSize = story ? 74 : look.format === "post" ? 60 : 54;
   const priceSize = story ? 104 : look.format === "square" ? 70 : 84;
   let y = top;
-  if (d.offer && !(badge && off(d) === null)) {
+  if (d.offer) {
     y += story ? 78 : 60;
     ctx.font = mono(26, 500);
     ctx.fillStyle = c.accent;
@@ -314,10 +337,10 @@ function classic(ctx: Ctx, img: HTMLImageElement, d: Draft, look: Look, c: Colou
     y += nameSize + (story ? 54 : 36);
   }
   ctx.fillStyle = c.ink;
-  const name = fitWrap(ctx, d.product.trim() || d.words.placeholder, (s) => display(s), nameSize, W - P * 2 - (badge && !story ? 150 : 0), story ? 2 : 1, 38);
+  const name = fitWrap(ctx, d.product.trim() || d.words.placeholder, (s) => display(s), nameSize, W - P * 2 - 0, story ? 2 : 1, 38);
   name.lines.forEach((l, i) => ctx.fillText(l, P, y + i * (nameSize + 8)));
   y += (name.lines.length - 1) * (nameSize + 8) + priceSize + (story ? 44 : 26);
-  priceLine(ctx, d, P, y, priceSize, W - P * 2, c, badge ? "save" : "pct");
+  priceLine(ctx, d, P, y, priceSize, W - P * 2, c);
 
   const rowY = H - (story ? 90 : look.format === "square" ? 40 : 56);
   const pillSize = story ? 38 : 30;
@@ -477,13 +500,114 @@ function split(ctx: Ctx, img: HTMLImageElement, d: Draft, look: Look, c: Colours
   return box;
 }
 
-function cover(ctx: Ctx, img: HTMLImageElement, d: Draft, look: Look, c: Colours, W: number, H: number): Box {
+/**
+ * The sale poster: the discount as the headline, as large as the width allows, with the photo card
+ * laid over the foot of the letters. Without an MRP the headline is the seller's offer words.
+ */
+function sale(ctx: Ctx, a: Assets, d: Draft, look: Look, c: Colours, W: number, H: number): Box {
+  const story = look.format === "story";
+  const square = look.format === "square";
+  const P = 64;
+  ctx.fillStyle = c.accent;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = c.onAccent;
+  ctx.lineWidth = 3;
+  ctx.globalAlpha = 0.16;
+  for (let r = 150; r <= 470; r += 64) {
+    ctx.beginPath();
+    ctx.arc(W + 30, -30, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 0.85;
+  ctx.fillStyle = c.onAccent;
+  const shop = spaced(d.shopName || label(d) || d.words.yourShop);
+  fit(ctx, shop, (s) => mono(s, 500), 26, W - P * 2 - 300, 14);
+  ctx.fillText(shop, P, 96);
+  ctx.globalAlpha = 1;
+
+  const pct = off(d);
+  const headSize = story ? 420 : square ? 230 : 300;
+  const base = 136 + headSize * 0.74;
+  if (pct !== null) {
+    const used = fit(ctx, `${pct}%`, (s) => sans(s, 900), headSize, W * 0.64, 120);
+    ctx.fillText(`${pct}%`, P - 8, base);
+    const w = ctx.measureText(`${pct}%`).width;
+    ctx.font = display(Math.round(used * 0.34), 500, true);
+    ctx.fillText(d.words.offBadge, P + w + 18, base - used * 0.36);
+  } else {
+    const head = fitWrap(ctx, upper(d.offer || d.words.newIn), (s) => sans(s, 900), Math.round(headSize * 0.5), W - P * 2, 2, 70);
+    head.lines.forEach((l, i) => ctx.fillText(l, P - 4, base - (head.lines.length - 1 - i) * head.size * 1.02));
+  }
+
+  const bottom = story ? 610 : square ? 262 : 330;
+  const box = { x: 96, y: base - (pct !== null ? 34 : -34), w: W - 192, h: 0 };
+  box.h = H - bottom - box.y;
+  ctx.shadowColor = "rgba(0,0,0,0.3)";
+  ctx.shadowBlur = 40;
+  ctx.shadowOffsetY = 16;
+  ctx.fillStyle = c.onAccent;
+  ctx.fillRect(box.x - 14, box.y - 14, box.w + 28, box.h + 28);
+  ctx.shadowColor = "transparent";
+  photo(ctx, a.photo, box, c.panel);
+  logoMark(ctx, a, box.x + 20, box.y + 20);
+
+  let y = H - bottom + 14;
+  ctx.fillStyle = c.onAccent;
+  if (pct !== null && d.offer) {
+    y += story ? 70 : 48;
+    ctx.globalAlpha = 0.85;
+    ctx.font = mono(24, 500);
+    ctx.fillText(upper(d.offer), P, y);
+    ctx.globalAlpha = 1;
+  } else y += story ? 30 : 14;
+  const name = fitWrap(ctx, d.product.trim() || d.words.placeholder, (s) => display(s), story ? 72 : square ? 48 : 56, W - P * 2, story ? 2 : 1, 34);
+  y += name.size + (story ? 26 : 12);
+  name.lines.forEach((l, i) => ctx.fillText(l, P, y + i * (name.size + 8)));
+  y += (name.lines.length - 1) * (name.size + 8);
+  const priceSize = story ? 108 : square ? 68 : 84;
+  y += priceSize + (story ? 30 : 12);
+  const ctaSize = story ? 36 : 28;
+  ctx.font = sans(ctaSize, 700);
+  const ctaW = story ? 0 : ctx.measureText(`${d.cta}  →`).width + ctaSize * 1.5 + 30;
+  const mrp = pct !== null ? inr(d.mrp!) : "";
+  ctx.font = sans(Math.round(priceSize * 0.4), 600);
+  const mw = mrp ? ctx.measureText(mrp).width + priceSize * 0.3 : 0;
+  fit(ctx, priceText(d), (s) => sans(s, 900), priceSize, W - P * 2 - ctaW - mw, 40);
+  ctx.fillText(priceText(d), P, y);
+  if (mrp) {
+    const x = P + ctx.measureText(priceText(d)).width + priceSize * 0.3;
+    const small = Math.round(priceSize * 0.4);
+    ctx.font = sans(small, 600);
+    ctx.globalAlpha = 0.8;
+    ctx.fillText(mrp, x, y);
+    strike(ctx, x, y, ctx.measureText(mrp).width, small, c.onAccent);
+    ctx.globalAlpha = 1;
+  }
+  if (story) {
+    if (pct !== null) pill(ctx, `${d.words.youSave} ${inr(saved(d)!)}`, P, y + 36, 32, c.onAccent, c.accent);
+    pill(ctx, `${d.cta}  →`, P, H - 96 - ctaSize * 1.9, ctaSize, c.accent, c.onAccent, "left", true);
+  } else pill(ctx, `${d.cta}  →`, W - P, y - ctaSize * 1.5, ctaSize, c.onAccent, c.accent, "right");
+  return box;
+}
+
+function cover(ctx: Ctx, a: Assets, d: Draft, look: Look, c: Colours, W: number, H: number): Box {
   ctx.fillStyle = c.bg;
   ctx.fillRect(0, 0, W, H);
-  if (look.template === "frame") return magazine(ctx, img, d, look, c, W, H);
-  if (look.template === "arch") return arch(ctx, img, d, look, c, W, H);
-  if (look.template === "split") return split(ctx, img, d, look, c, W, H);
-  return classic(ctx, img, d, look, c, W, H);
+  const img = a.photo;
+  let box: Box;
+  if (look.template === "badge") return aiLine(ctx, d, look, sale(ctx, a, d, look, c, W, H));
+  if (look.template === "frame") box = magazine(ctx, img, d, look, c, W, H);
+  else if (look.template === "arch") box = arch(ctx, img, d, look, c, W, H);
+  else if (look.template === "split") box = split(ctx, img, d, look, c, W, H);
+  else return aiLine(ctx, d, look, classic(ctx, a, d, look, c, W, H));
+  logoMark(ctx, a, box.x + 20, box.y + (look.template === "arch" ? box.w * 0.5 : 20));
+  return aiLine(ctx, d, look, box);
+}
+
+/** "AI try-on photo", small, on the photo's bottom-left corner. */
+function aiLine(ctx: Ctx, d: Draft, look: Look, box: Box): Box {
+  if (look.aiLabel) pill(ctx, d.words.aiPhoto, box.x + 16, box.y + box.h - 16 - 20 * 1.9, 20, "rgba(0,0,0,0.5)", "#ffffff");
+  return box;
 }
 
 /* ── Carousel slides ── */
@@ -495,6 +619,7 @@ function footer(ctx: Ctx, d: Draft, W: number, H: number, index: number, total: 
   ctx.fillStyle = soft;
   const tag = label(d) || d.shopName;
   if (tag) ctx.fillText(tag, 72, y + 8);
+  ctx.fillStyle = ink;
   for (let i = 0; i < total; i++) {
     const cx = W - 72 - (total - 1 - i) * 30;
     ctx.beginPath();
@@ -624,7 +749,7 @@ function detailsSlide(ctx: Ctx, img: HTMLImageElement, d: Draft, look: Look, c: 
   });
 }
 
-function garmentSlide(ctx: Ctx, a: Assets, d: Draft, c: Colours, W: number, H: number) {
+function garmentSlide(ctx: Ctx, a: Assets, d: Draft, look: Look, c: Colours, W: number, H: number) {
   const P = 72;
   const bottom = heading(ctx, d, c, d.words.garmentTitle, W - P * 2, P);
   const top = bottom + 64;
@@ -633,7 +758,7 @@ function garmentSlide(ctx: Ctx, a: Assets, d: Draft, c: Colours, W: number, H: n
   const h = H - top - 190;
   const left = { x: P, y: top, w, h };
   const right = { x: P + w + gap, y: top, w, h };
-  photo(ctx, a.garment ?? a.photo, left, c.panel, rounded(left, 32));
+  photo(ctx, a.garment ?? a.photo, left, c.panel, rounded(left, 32), false);
   photo(ctx, a.photo, right, c.panel, rounded(right, 32));
   ctx.fillStyle = c.accent;
   ctx.beginPath();
@@ -649,7 +774,7 @@ function garmentSlide(ctx: Ctx, a: Assets, d: Draft, c: Colours, W: number, H: n
   ctx.font = mono(24, 500);
   ctx.fillStyle = c.soft;
   ctx.fillText(upper(d.words.garment), left.x + w / 2, top + h + 46);
-  ctx.fillText(upper(d.words.onModel), right.x + w / 2, top + h + 46);
+  ctx.fillText(upper(look.aiLabel ? `${d.words.onModel} · ${d.words.aiPhoto}` : d.words.onModel), right.x + w / 2, top + h + 46);
   ctx.textAlign = "left";
 }
 
@@ -695,26 +820,31 @@ function orderSlide(ctx: Ctx, d: Draft, look: Look, c: Colours, W: number, H: nu
 
 /* ── Entry points ── */
 
-/** A single post in the chosen template. */
-export function renderPost(canvas: HTMLCanvasElement, img: HTMLImageElement, d: Draft, look: Look) {
+function colours(look: Look): Colours {
+  const base = PALETTES[look.palette];
+  return look.accent && /^#[0-9a-f]{6}$/i.test(look.accent) ? ({ ...base, accent: look.accent, onAccent: onAccentFor(look.accent) } as unknown as Colours) : base;
+}
+
+function start(canvas: HTMLCanvasElement, look: Look) {
   const { width: W, height: H } = FORMATS[look.format];
   canvas.width = W;
   canvas.height = H;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  cover(ctx, img, d, look, PALETTES[look.palette], W, H);
+  FILL = look.fit === "fill";
+  return { W, H, ctx: canvas.getContext("2d"), c: colours(look) };
+}
+
+/** A single post in the chosen template. */
+export function renderPost(canvas: HTMLCanvasElement, a: Assets, d: Draft, look: Look) {
+  const { W, H, ctx, c } = start(canvas, look);
+  if (ctx) cover(ctx, a, d, look, c, W, H);
 }
 
 /** One slide of a carousel; `index` and `total` draw the "which slide" dots. */
 export function renderSlide(canvas: HTMLCanvasElement, a: Assets, d: Draft, look: Look, slide: Slide, index: number, total: number) {
-  const { width: W, height: H } = FORMATS[look.format];
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d");
+  const { W, H, ctx, c } = start(canvas, look);
   if (!ctx) return;
-  const c = PALETTES[look.palette];
   if (slide === "cover") {
-    const box = cover(ctx, a.photo, d, look, c, W, H);
+    const box = cover(ctx, a, d, look, c, W, H);
     // On the photo's top-right corner; the offer sticker, when there is one, sits at the bottom.
     pill(ctx, `${d.words.swipe}  →`, box.x + box.w - 24, box.y + (look.template === "arch" ? box.w * 0.5 : 24), 26, "rgba(0,0,0,0.55)", "#ffffff", "right");
     return;
@@ -723,7 +853,7 @@ export function renderSlide(canvas: HTMLCanvasElement, a: Assets, d: Draft, look
   ctx.fillRect(0, 0, W, H);
   if (slide === "price") priceSlide(ctx, a.photo, d, look, c, W);
   else if (slide === "details") detailsSlide(ctx, a.photo, d, look, c, W, H);
-  else if (slide === "garment") garmentSlide(ctx, a, d, c, W, H);
+  else if (slide === "garment") garmentSlide(ctx, a, d, look, c, W, H);
   else orderSlide(ctx, d, look, c, W, H);
   if (slide === "order") footer(ctx, d, W, H, index, total, c.onAccent, c.onAccent, c.onAccent);
   else footer(ctx, d, W, H, index, total, c.ink, c.soft, c.accent);

@@ -89,3 +89,28 @@ Do A, then B. C is cheaper after B because B changes the screens. E can start as
 
 - Review notes for Gates 1–7 of the market work.
 - The live site has not been checked since the market features were pushed.
+
+## 6. Update, later on 30 Nov 2026: steps A to E
+
+The first redesign still looked plain. The reason was the photo: it was shown whole on a blurred
+copy of itself, which no shop does. Shop posts and sale templates online share three habits: the
+photo fills its frame, the discount is the headline, and layers overlap. The templates now do the
+same.
+
+| Step | What was built | Checked |
+|---|---|---|
+| Design | Photos fill the frame (a "Whole photo" switch keeps the old behaviour). The Offer template is now **Sale**: the percent off as a poster headline with the photo card over the foot of the letters | Browser: all five templates at 4:5; Sale at 9:16; Hindi |
+| A | Logo, own brand colour (text colour chosen by contrast), look remembered, caption that invites a swipe for carousels | Tests; logo and colour picker not clicked through by hand |
+| B | A product record on the server under the photo's key: the linked report and the post draft. A Photo → Listing → Post line on the post maker and the report | Browser: a draft saved, the page reloaded, the draft came back |
+| C | Post maker on a phone: the preview stays in view while typing | Browser at 375 px, no sideways scroll |
+| D | Sales log needs the passcode to read as well as to write. "AI try-on photo" line on posts, on by default, can be switched off | Tests and code; the lock not tried on the live site |
+| E | `docs/seller-test-kit.md`: three tasks, timing sheet, ten usability statements, scoring | Not run: it needs five sellers |
+
+**Rule that changed:** "the photo is never cropped" is now the seller's choice. "Fill" crops the
+sides or the bottom a little; "Whole" crops nothing.
+
+**Left from step B:** the library still lists photos, not products, and the try-on studio page does
+not show the three-step line (that page belongs to the model work and was not touched).
+
+**Still not checked:** sharing several slides on a real phone; Arch and Split at story size; Hindi
+wording by a native speaker; steps C for the other screens (only the post maker was done).

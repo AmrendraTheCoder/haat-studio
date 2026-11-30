@@ -30,7 +30,9 @@ Price: ${inr(p.price)}${p.mrp ? ` (MRP ${inr(p.mrp)}, ${off}% off)` : ""}
 Offer line: ${p.offer || "none"}
 Shop: ${p.shopName || "(not given)"}${p.handle ? ` @${p.handle}` : ""}
 Call to action: ${CTAS[p.cta]}
-Tone: ${r.tone}. Language: ${LANGUAGE_RULE[r.language]}.${r.language === "hindi" ? `\n${HASHTAG_RULE}` : ""}
+Tone: ${r.tone}. Language: ${LANGUAGE_RULE[r.language]}.${r.language === "hindi" ? `\n${HASHTAG_RULE}` : ""}${
+    r.carousel ? "\nThis post is a carousel: the price, the details and how to order are on the next slides. Invite people to swipe, once, in the first two lines." : ""
+  }
 ${
   research
     ? `Audience (from the seller's research): ${research.findings.audience.persona}
@@ -65,22 +67,25 @@ export function cleanHashtags(tags: string[]): string[] {
 
 const TEMPLATE_WORDS: Record<
   CaptionRequest["language"],
-  { off: string; festive: string; hello: (product: string) => string; cta: Record<CaptionRequest["post"]["cta"], string> }
+  { off: string; swipe: string; festive: string; hello: (product: string) => string; cta: Record<CaptionRequest["post"]["cta"], string> }
 > = {
   english: {
     off: "off",
+    swipe: "Swipe for the price and details 👉",
     festive: "Ready for the festive season? ✨",
     hello: (product) => `Say hello to our ${product} 💛`,
     cta: { dm: "DM us to order 📩", whatsapp: "WhatsApp us to order 📲", link: "Tap the link in bio to order 🔗" },
   },
   hinglish: {
     off: "off",
+    swipe: "Price aur details ke liye swipe karein 👉",
     festive: "Festive season ke liye ready? ✨",
     hello: (product) => `Naya ${product} aa gaya! 💛`,
     cta: { dm: "Order ke liye DM karein 📩", whatsapp: "Order ke liye WhatsApp karein 📲", link: "Order karne ke liye link bio mein 🔗" },
   },
   hindi: {
     off: "छूट",
+    swipe: "कीमत और जानकारी के लिए स्वाइप करें 👉",
     festive: "त्योहारों के लिए तैयार? ✨",
     hello: (product) => `नया ${product} आ गया! 💛`,
     cta: { dm: "ऑर्डर के लिए DM करें 📩", whatsapp: "ऑर्डर के लिए WhatsApp करें 📲", link: "ऑर्डर के लिए बायो में लिंक देखें 🔗" },
@@ -95,7 +100,7 @@ export function templateCaption(r: CaptionRequest, research: Report | null): Cap
   const price = `${inr(p.price)}${p.mrp ? ` (MRP ${inr(p.mrp)} — ${off}% ${words.off})` : ""}`;
   const opener = r.tone === "festive" ? words.festive : r.tone === "premium" ? `${p.product}.` : words.hello(p.product);
   const cta = words.cta[p.cta];
-  const lines = [opener, p.offer ? `${p.offer} — ${price}` : price, cta, p.handle ? `@${p.handle}` : ""].filter(Boolean);
+  const lines = [opener, r.carousel ? words.swipe : "", p.offer ? `${p.offer} — ${price}` : price, cta, p.handle ? `@${p.handle}` : ""].filter(Boolean);
 
   // The whole product name and its last word (the garment: "tee", "kurti", "saree").
   // Research tags are about the shop, so only its local and broad ones carry

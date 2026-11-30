@@ -88,7 +88,11 @@ tests/              vitest, no network
   groups use `radioKeyDown` + `rovingTabIndex`, field errors set `aria-invalid`
   and `aria-describedby`. docs/ux/06-accessibility.md has the audit method.
 - **Text on images is a layout problem.** Post text is drawn on a canvas by
-  `render.ts`, never by an image model, and never across the garment.
+  `render.ts`, never by an image model, and never across the garment. The photo fills its frame
+  by default (`Look.fit`); "whole" shows all of it.
+- **A product is a photo key.** `src/lib/product` stores the linked report and the post draft under
+  it (`/api/product/[key]`); `ProductSteps` shows Photo → Listing → Post. The sales log needs the
+  passcode to read as well as write.
 - **Every text-AI call goes through `completeJSON`,** and every caller has a
   labelled template fallback. Captions quoting a price the seller didn't give
   are rejected (`pricesMentioned`). Maths and dates in research are code.

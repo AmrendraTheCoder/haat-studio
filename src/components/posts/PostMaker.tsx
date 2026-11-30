@@ -9,6 +9,8 @@ import { cloneElement, useEffect, useId, useMemo, useRef, useState } from "react
 import { HelpTip, type HelpTopic } from "@/components/shared/HelpTip";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PasscodeField } from "@/components/shared/Passcode";
+import { ProductSteps } from "@/components/shared/ProductSteps";
+import { postDraftSchema, type Product } from "@/lib/product/schema";
 import { resultUrl } from "@/lib/client/check";
 import { passcodeHeaders } from "@/lib/client/passcode";
 import { radioKeyDown, rovingTabIndex } from "@/lib/client/roving";
@@ -24,6 +26,8 @@ import type { ResultMeta } from "@/lib/tryon/types";
 
 const BRAND_KEY = "haat.brand";
 const RESEARCH_KEY = "haat.research";
+const LOOK_KEY = "haat.look";
+const LOGO_KEY = "haat.logo";
 
 const store = {
   get<T>(key: string): T | null {
@@ -68,7 +72,10 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
   const [fromKit, setFromKit] = useState(false);
   const thumbs = useRef<(HTMLCanvasElement | null)[]>([]);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
-  const [look, setLook] = useState<Look>({ format: "post", template: "panel", palette: "paper" });
+  const [look, setLook] = useState<Look>({ format: "post", template: "panel", palette: "paper", fit: "fill", aiLabel: true });
+  const [logo, setLogo] = useState<HTMLImageElement | null>(null);
+  const [product, setProduct] = useState<Product | null>(null);
+  const [savedAt, setSavedAt] = useState(0);
   const [tone, setTone] = useState<keyof typeof TONES>("friendly");
   const [language, setLanguage] = useState<keyof typeof LANGUAGES>(locale === "hi" ? "hinglish" : "english");
   const [research, setResearch] = useState<Report | null>(null);
@@ -89,8 +96,38 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
     const brand = store.get<Partial<Fields>>(BRAND_KEY);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from browser storage
     if (brand) setFields((f) => ({ ...f, shopName: brand.shopName ?? "", handle: brand.handle ?? "", cta: brand.cta ?? f.cta }));
-    const id = store.get<string>(RESEARCH_KEY);
-    if (id) {
+    // The seller's usual look (not the size) and logo, from this browser.
+    const usual = store.get<Partial<Look>>(LOOK_KEY);
+    if (usual) setLook((l) => ({ ...l, ...usual, format: l.format }));
+    const logoUrl = store.get<string>(LOGO_KEY);
+    if (logoUrl) {
+      const im = new Image();
+      im.onload = () => setLogo(im);
+      im.src = logoUrl;
+    }
+    const local = store.get<string>(RESEARCH_KEY);
+    // What was already made from this photo, from the server: it wins over this browser's memory.
+    fetch(`/api/product/${result.key}`)
+      .then((r) => (r.ok ? r.json() : {}))
+      .catch(() => ({}))
+      .then((p: Product) => {
+        setProduct(p);
+        const draft = postDraftSchema.safeParse(p.post);
+        if (draft.success) {
+          setFields((f) => ({ ...f, ...draft.data.fields }));
+          setLook(draft.data.look);
+          setKind(draft.data.kind);
+        }
+        const id = p.researchId ?? local;
+        if (id && !p.researchId)
+          fetch(`/api/product/${result.key}`, { method: "PUT", headers: { "Content-Type": "application/json", ...passcodeHeaders() }, body: JSON.stringify({ researchId: id }) })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((saved: Product | null) => saved && setProduct(saved))
+            .catch(() => {});
+        loadResearch(id);
+      });
+    function loadResearch(id: string | null | undefined) {
+      if (!id) return;
       fetch(`/api/research/${id}`)
         .then((r) => (r.ok ? r.json() : null))
         .then((rep: Report | null) => {
@@ -105,7 +142,7 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
         })
         .catch(() => {});
     }
-  }, []);
+  }, [result.key]);
 
   // Only after the stored values were read: saving on the first render would
   // overwrite them with the empty initial form.
@@ -148,6 +185,52 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
     return out;
   }, [parsed, T]);
 
+  const valid = parsed.success;
+  const hasProduct = Boolean(product);
+  // The look is remembered in this browser; the draft is saved to the product on the server.
+  useEffect(() => {
+    if (!brandLoaded) return;
+    store.set(LOOK_KEY, { template: look.template, palette: look.palette, fit: look.fit, accent: look.accent, aiLabel: look.aiLabel });
+  }, [look, brandLoaded]);
+  useEffect(() => {
+    if (!brandLoaded || !product || !valid) return;
+    const body = { post: { fields: { product: fields.product, price: fields.price, mrp: fields.mrp, offer: fields.offer, details: fields.details }, look, kind } };
+    if (!postDraftSchema.safeParse(body.post).success) return;
+    const timer = setTimeout(() => {
+      fetch(`/api/product/${result.key}`, { method: "PUT", headers: { "Content-Type": "application/json", ...passcodeHeaders() }, body: JSON.stringify(body) })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((saved: Product | null) => {
+          if (!saved) return;
+          setProduct(saved);
+          setSavedAt(Date.now());
+        })
+        .catch(() => {});
+    }, 1500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- product is the result of this save, not a cause
+  }, [fields.product, fields.price, fields.mrp, fields.offer, fields.details, look, kind, brandLoaded, hasProduct, valid]);
+
+  /** A logo is shrunk to 256 px and kept in this browser only. */
+  function pickLogo(file: File | undefined) {
+    if (!file) return;
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement("canvas");
+      const s = Math.min(1, 256 / Math.max(im.naturalWidth, im.naturalHeight));
+      c.width = Math.round(im.naturalWidth * s);
+      c.height = Math.round(im.naturalHeight * s);
+      c.getContext("2d")?.drawImage(im, 0, 0, c.width, c.height);
+      const url = c.toDataURL("image/png");
+      store.set(LOGO_KEY, url);
+      const small = new Image();
+      small.onload = () => setLogo(small);
+      small.src = url;
+      URL.revokeObjectURL(im.src);
+    };
+    im.src = URL.createObjectURL(file);
+  }
+
+
   const draft: Draft = useMemo(() => {
     const n = (v: string) => (/^\d+$/.test(v.trim()) ? Number(v.trim()) : null);
     return {
@@ -167,13 +250,13 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
   const carousel = kind === "carousel";
   const slides = useMemo(() => carouselSlides({ details: draft.details.length, garment: Boolean(garment) }), [draft.details.length, garment]);
   const at = Math.min(slideAt, slides.length - 1);
-  const assets: Assets | null = useMemo(() => (img ? { photo: img, garment } : null), [img, garment]);
+  const assets: Assets | null = useMemo(() => (img ? { photo: img, garment, logo } : null), [img, garment, logo]);
 
   /** Draws what the main canvas shows now: the single post, or the chosen slide. */
   const paint = (target: HTMLCanvasElement, i = at) => {
     if (!assets) return;
     if (carousel) renderSlide(target, assets, draft, look, slides[i], i, slides.length);
-    else renderPost(target, assets.photo, draft, look);
+    else renderPost(target, assets, draft, look);
   };
 
   useEffect(() => {
@@ -266,7 +349,7 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
       const res = await fetch("/api/caption", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...passcodeHeaders() },
-        body: JSON.stringify({ post: parsed.data, category: result.settings.category, tone, language, researchId: research?.id }),
+        body: JSON.stringify({ post: parsed.data, category: result.settings.category, tone, language, researchId: research?.id, carousel }),
       });
       const body = (await res.json().catch(() => null)) as { caption?: string; hashtags?: string[]; via?: string; error?: string } | null;
       if (!res.ok || !body?.caption) throw new Error(body?.error ?? msg.common.serverAnswered(res.status));
@@ -312,13 +395,15 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
       {TEST_ENGINES.has(result.engine) && (
         <p className="mb-4 rounded-xl border border-marigold/60 bg-marigold-wash px-4 py-3 text-sm">{T.testNote}</p>
       )}
+      <ProductSteps photoKey={result.key} researchId={product?.researchId ?? research?.id ?? null} done={{ photo: true, listing: Boolean(product?.researchId ?? research), post: Boolean(product?.post) }} active="post" />
       <div className="mb-8 empty:hidden">
         <PasscodeField required={setup.passcodeRequired} />
       </div>
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_440px] 2xl:grid-cols-[minmax(0,1fr)_520px]">
-        <div className="lg:sticky lg:top-24">
-          <div className="dot-grid grid place-items-center rounded-3xl border border-line bg-paper-2 p-4 sm:p-8">
+        <div className="max-lg:contents lg:sticky lg:top-24">
+          {/* On a phone the preview stays in view while the seller types below it. */}
+          <div className="dot-grid grid place-items-center rounded-3xl border border-line bg-paper-2 p-3 max-lg:sticky max-lg:top-[7.75rem] max-lg:z-10 max-lg:shadow-[var(--shadow-raised)] sm:p-8">
             {imgError ? (
               <p className="p-10 text-center text-sm text-danger">{T.imgError}</p>
             ) : (
@@ -327,8 +412,8 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
                 width={fmt.width}
                 height={fmt.height}
                 aria-label={T.preview}
-                className={`h-auto w-auto max-w-full rounded-lg shadow-[var(--shadow-float)] ${img ? "" : "skeleton"}`}
-                style={{ maxHeight: "70vh", aspectRatio: `${fmt.width} / ${fmt.height}` }}
+                className={`h-auto max-h-[30vh] w-auto max-w-full rounded-lg shadow-[var(--shadow-float)] lg:max-h-[70vh] ${img ? "" : "skeleton"}`}
+                style={{ aspectRatio: `${fmt.width} / ${fmt.height}` }}
               />
             )}
           </div>
@@ -369,6 +454,7 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
               <p className="mt-1 text-xs text-ink-3">{T.slidesNote(slides.length)}</p>
             </>
           )}
+          <div className="max-lg:order-none">
           <p id="post-size" className="mt-4 flex items-center gap-2 text-sm font-medium">
             {T.sizeLabel} <HelpTip topic="postSize" />
           </p>
@@ -390,6 +476,7 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
             ))}
           </div>
           {carousel && <p className="mt-2 text-xs text-ink-3">{T.carouselNoStory}</p>}
+          </div>
         </div>
 
         <div className="space-y-6">
@@ -522,6 +609,63 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
           </section>
 
           <section className="card space-y-4 p-5 sm:p-6">
+            <h2 className="text-base font-semibold tracking-tight">{T.brandTitle}</h2>
+            <p id="post-fit" className="text-sm font-medium">
+              {T.fitLabel}
+            </p>
+            <div role="radiogroup" aria-labelledby="post-fit" className="grid grid-cols-2 gap-2">
+              {(["fill", "whole"] as const).map((f, i) => (
+                <button
+                  key={f}
+                  type="button"
+                  role="radio"
+                  aria-checked={look.fit === f}
+                  tabIndex={rovingTabIndex(look.fit === f, i, true)}
+                  onKeyDown={radioKeyDown}
+                  onClick={() => setLook((l) => ({ ...l, fit: f }))}
+                  className="option min-h-11 px-3 py-2.5 text-left"
+                >
+                  <span className="block text-sm font-semibold">{T.fits[f].label}</span>
+                  <span className="mt-0.5 block text-2xs leading-tight text-ink-3">{T.fits[f].hint}</span>
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="btn-ghost cursor-pointer">
+                {T.logoAdd}
+                <input type="file" accept="image/*" className="sr-only" onChange={(e) => pickLogo(e.target.files?.[0])} />
+              </label>
+              {logo && (
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => {
+                    setLogo(null);
+                    store.set(LOGO_KEY, "");
+                  }}
+                >
+                  {T.logoRemove}
+                </button>
+              )}
+              <span className="text-xs text-ink-3">{T.logoHint}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+                <input type="checkbox" className="size-5" checked={Boolean(look.accent)} onChange={(e) => setLook((l) => ({ ...l, accent: e.target.checked ? PALETTES[l.palette].accent : undefined }))} />
+                {T.ownColour}
+              </label>
+              {look.accent && <input type="color" aria-label={T.colourPick} value={look.accent} onChange={(e) => setLook((l) => ({ ...l, accent: e.target.value }))} className="h-11 w-16 cursor-pointer rounded-lg border border-line bg-paper-glow p-1" />}
+            </div>
+            <label className="flex min-h-11 items-start gap-2 text-sm font-medium">
+              <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={look.aiLabel} onChange={(e) => setLook((l) => ({ ...l, aiLabel: e.target.checked }))} />
+              <span>
+                {T.aiLabel}
+                <span className="mt-0.5 block text-xs font-normal text-ink-3">{T.aiLabelHint}</span>
+              </span>
+            </label>
+          </section>
+
+          <section className="card space-y-4 p-5 sm:p-6">
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight">
                 {T.captionTitle} <HelpTip topic="caption" />
@@ -637,6 +781,7 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
               )}
               {downloadReason && <p className="text-center text-xs text-ink-3">{downloadReason}</p>}
               {shareNote && <p className="text-center text-xs text-ink-2">{shareNote}</p>}
+              {savedAt > 0 && !downloadReason && <p className="text-center text-xs text-ink-3">✓ {T.saved}</p>}
             </div>
           </section>
         </div>

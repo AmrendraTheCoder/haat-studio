@@ -16,11 +16,18 @@ export function SalesLog({ reportId, band, floor }: { reportId: string; band: [n
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    fetch(`/api/research/${reportId}/sales`)
-      .then((r) => (r.ok ? r.json() : []))
+  const [locked, setLocked] = useState(false);
+  const load = () =>
+    fetch(`/api/research/${reportId}/sales`, { headers: passcodeHeaders() })
+      .then((r) => {
+        setLocked(r.status === 401);
+        return r.ok ? r.json() : [];
+      })
       .then(setSales)
       .catch(() => {});
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load reads only reportId
   }, [reportId]);
 
   async function send(method: "POST" | "DELETE", body?: unknown, entry?: string) {
@@ -48,6 +55,14 @@ export function SalesLog({ reportId, band, floor }: { reportId: string; band: [n
       </h2>
       <p className="mt-1 text-sm text-ink-2">{S.lead}</p>
       <p className="mt-1 text-xs text-ink-3">{S.privacy}</p>
+      {locked && (
+        <p className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-marigold/60 bg-marigold-wash px-4 py-3 text-sm">
+          {S.locked}
+          <button type="button" className="btn-ghost" onClick={() => void load()}>
+            {S.unlock}
+          </button>
+        </p>
+      )}
 
       <form
         className="mt-4 grid gap-3 sm:grid-cols-6 print:hidden"

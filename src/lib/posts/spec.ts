@@ -17,9 +17,11 @@ export const FORMATS = {
 export type PostFormat = keyof typeof FORMATS;
 
 export const TEMPLATES = {
-  panel: { label: "Panel", hint: "Photo on top, details below" },
-  badge: { label: "Offer", hint: "Adds a discount badge" },
-  frame: { label: "Frame", hint: "Quiet, magazine-style border" },
+  panel: { label: "Classic", hint: "Photo card on top, details below" },
+  badge: { label: "Offer", hint: "Adds a discount sticker" },
+  frame: { label: "Magazine", hint: "Quiet border, shop name on top" },
+  arch: { label: "Arch", hint: "Photo in an arched window" },
+  split: { label: "Split", hint: "Photo beside a bold colour block" },
 } as const;
 export type Template = keyof typeof TEMPLATES;
 
@@ -27,6 +29,8 @@ export const PALETTES = {
   paper: { label: "Haat cream", bg: "#efe7d2", panel: "#f7f1e1", ink: "#1d1914", soft: "#5c5246", accent: "#c8234a", onAccent: "#fff7ea" },
   ink: { label: "Ink", bg: "#17130f", panel: "#221d17", ink: "#f4ecd9", soft: "#b9ad97", accent: "#e9b949", onAccent: "#17130f" },
   festive: { label: "Festive", bg: "#4a0f22", panel: "#5c1529", ink: "#fbe9c6", soft: "#e2c08a", accent: "#e7b75f", onAccent: "#4a0f22" },
+  indigo: { label: "Indigo", bg: "#1c2550", panel: "#263064", ink: "#f3ecd8", soft: "#b4bcdf", accent: "#f0a63a", onAccent: "#1c2550" },
+  sage: { label: "Sage", bg: "#e2e8da", panel: "#f0f3ea", ink: "#1e2a21", soft: "#536357", accent: "#2f6b4f", onAccent: "#f4f7ef" },
 } as const;
 export type Palette = keyof typeof PALETTES;
 
@@ -63,6 +67,37 @@ export const inr = (rupees: number) => `₹${rupees.toLocaleString("en-IN")}`;
 
 /** Whole-number discount, or null when there is no MRP to compare against. */
 export const discountPct = (p: Pick<PostData, "price" | "mrp">) => (p.mrp ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : null);
+
+/** Rupees saved against the MRP, or null when there is no MRP to compare against. */
+export const savings = (p: Pick<PostData, "price" | "mrp">) => (p.mrp && p.mrp > p.price ? p.mrp - p.price : null);
+
+/* ── Carousel ── */
+
+/** A carousel is a swipeable Instagram post: 4:5 or square, never a story. */
+export const CAROUSEL_FORMATS: readonly PostFormat[] = ["post", "square"];
+export const MAX_DETAILS = 4;
+export const DETAIL_CHARS = 70;
+
+export const SLIDES = ["cover", "price", "details", "garment", "order"] as const;
+export type Slide = (typeof SLIDES)[number];
+
+/** The seller's detail lines: one per line, bullets and numbering stripped, at most four. */
+export function parseDetails(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^\s*(?:[-*•·–—]|\d+[.)])\s*/, "").trim())
+    .filter(Boolean)
+    .slice(0, MAX_DETAILS)
+    .map((l) => (l.length > DETAIL_CHARS ? `${l.slice(0, DETAIL_CHARS - 1).trimEnd()}…` : l));
+}
+
+/**
+ * Which slides a carousel has, in order. The cover, the price and how to order are always there;
+ * a slide with nothing true to say (no details typed, no garment photo) is left out, not padded.
+ */
+export function carouselSlides(has: { details: number; garment: boolean }): Slide[] {
+  return SLIDES.filter((s) => (s === "details" ? has.details > 0 : s === "garment" ? has.garment : true));
+}
 
 /* ── Captions ── */
 

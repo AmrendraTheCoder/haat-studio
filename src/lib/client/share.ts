@@ -22,3 +22,15 @@ export async function shareImage(blob: Blob, name: string, text?: string): Promi
     return (err as Error).name === "AbortError" ? "cancelled" : "failed";
   }
 }
+
+/** Several images at once (a carousel). Falls back to "failed" where the device can't share that many files. */
+export async function shareImages(blobs: Blob[], names: string[], text?: string): Promise<"shared" | "cancelled" | "failed"> {
+  try {
+    const files = blobs.map((b, i) => new File([b], names[i], { type: b.type || "image/png" }));
+    if (!navigator.canShare?.({ files })) return "failed";
+    await navigator.share({ files, text });
+    return "shared";
+  } catch (err) {
+    return (err as Error).name === "AbortError" ? "cancelled" : "failed";
+  }
+}

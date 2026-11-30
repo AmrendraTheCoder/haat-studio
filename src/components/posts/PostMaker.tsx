@@ -1,5 +1,9 @@
 "use client";
 
+import "@fontsource-variable/fraunces";
+import "@fontsource-variable/fraunces/wght-italic.css";
+import "@fontsource-variable/inter";
+
 import Link from "next/link";
 import { cloneElement, useEffect, useId, useMemo, useRef, useState } from "react";
 import { HelpTip, type HelpTopic } from "@/components/shared/HelpTip";
@@ -8,11 +12,12 @@ import { PasscodeField } from "@/components/shared/Passcode";
 import { resultUrl } from "@/lib/client/check";
 import { passcodeHeaders } from "@/lib/client/passcode";
 import { radioKeyDown, rovingTabIndex } from "@/lib/client/roving";
-import { canShareFiles, shareImage } from "@/lib/client/share";
+import { canShareFiles, shareImage, shareImages } from "@/lib/client/share";
 import { TEST_ENGINES } from "@/lib/engines";
 import { useI18n } from "@/lib/i18n/client";
-import { loadFonts, renderPost, type Draft, type Look } from "@/lib/posts/render";
-import { CTAS, FORMATS, LANGUAGES, PALETTES, TEMPLATES, TONES, discountPct, inr, postSchema, type Cta, type PostFormat } from "@/lib/posts/spec";
+import { loadFonts, renderPost, renderSlide, type Assets, type Draft, type Look } from "@/lib/posts/render";
+import { CAROUSEL_FORMATS, CTAS, DETAIL_CHARS, FORMATS, LANGUAGES, MAX_DETAILS, PALETTES, TEMPLATES, TONES, carouselSlides, discountPct, inr, parseDetails, postSchema, type Cta, type PostFormat } from "@/lib/posts/spec";
+import { zipStore } from "@/lib/posts/zip";
 import type { Report } from "@/lib/research/schema";
 import type { Setup } from "@/lib/site";
 import type { ResultMeta } from "@/lib/tryon/types";
@@ -38,7 +43,17 @@ const store = {
   },
 };
 
-type Fields = { shopName: string; handle: string; product: string; price: string; mrp: string; offer: string; cta: Cta };
+type Fields = { shopName: string; handle: string; product: string; price: string; mrp: string; offer: string; cta: Cta; details: string };
+type Kind = "single" | "carousel";
+
+const toBlob = (c: HTMLCanvasElement) => new Promise<Blob | null>((resolve) => c.toBlob(resolve, "image/png"));
+function save(blob: Blob, name: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
 
 export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup }) {
   const { t: msg, locale } = useI18n();
@@ -46,7 +61,12 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
   const canvas = useRef<HTMLCanvasElement>(null);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [imgError, setImgError] = useState(false);
-  const [fields, setFields] = useState<Fields>({ shopName: "", handle: "", product: "", price: "", mrp: "", offer: "", cta: "dm" });
+  const [fields, setFields] = useState<Fields>({ shopName: "", handle: "", product: "", price: "", mrp: "", offer: "", cta: "dm", details: "" });
+  const [kind, setKind] = useState<Kind>("single");
+  const [slideAt, setSlideAt] = useState(0);
+  const [garment, setGarment] = useState<HTMLImageElement | null>(null);
+  const [fromKit, setFromKit] = useState(false);
+  const thumbs = useRef<(HTMLCanvasElement | null)[]>([]);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [look, setLook] = useState<Look>({ format: "post", template: "panel", palette: "paper" });
   const [tone, setTone] = useState<keyof typeof TONES>("friendly");
@@ -77,7 +97,11 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
           setResearch(rep);
           if (rep?.answers.shopName) setFields((f) => (f.shopName ? f : { ...f, shopName: rep.answers.shopName }));
           // A listing kit's name and price fill empty fields, so the post and the listing agree.
-          if (rep?.kit) setFields((f) => ({ ...f, product: f.product || rep.kit!.shortName.slice(0, 40), price: f.price || String(rep.kit!.price) }));
+          if (rep?.kit) {
+            const lines = parseDetails(rep.kit.bullets.join("\n")).join("\n");
+            setFields((f) => ({ ...f, product: f.product || rep.kit!.shortName.slice(0, 40), price: f.price || String(rep.kit!.price), details: f.details || lines }));
+            setFromKit(Boolean(lines));
+          }
         })
         .catch(() => {});
     }
@@ -105,6 +129,10 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
     };
     image.onerror = () => !cancelled && setImgError(true);
     image.src = resultUrl(result.key, "result.png");
+    // The seller's own garment photo, for the carousel's "garment → on the model" slide. Optional.
+    const g = new Image();
+    g.onload = () => !cancelled && setGarment(g);
+    g.src = resultUrl(result.key, "garment.jpg");
     return () => {
       cancelled = true;
     };
@@ -130,18 +158,38 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
       mrp: n(fields.mrp),
       offer: fields.offer.trim(),
       cta: T.ctas[fields.cta],
+      details: parseDetails(fields.details),
+      steps: T.steps[fields.cta],
       words: T.canvas,
     };
   }, [fields, T]);
 
+  const carousel = kind === "carousel";
+  const slides = useMemo(() => carouselSlides({ details: draft.details.length, garment: Boolean(garment) }), [draft.details.length, garment]);
+  const at = Math.min(slideAt, slides.length - 1);
+  const assets: Assets | null = useMemo(() => (img ? { photo: img, garment } : null), [img, garment]);
+
+  /** Draws what the main canvas shows now: the single post, or the chosen slide. */
+  const paint = (target: HTMLCanvasElement, i = at) => {
+    if (!assets) return;
+    if (carousel) renderSlide(target, assets, draft, look, slides[i], i, slides.length);
+    else renderPost(target, assets.photo, draft, look);
+  };
+
   useEffect(() => {
-    if (!img || !canvas.current) return;
+    if (!assets || !canvas.current) return;
     // A short timer rather than requestAnimationFrame: it coalesces fast
     // typing the same way, but keeps running where frames are paused
     // (background tabs, embedded previews), so the canvas is never left blank.
-    const timer = setTimeout(() => canvas.current && renderPost(canvas.current, img, draft, look), 40);
-    return () => clearTimeout(timer);
-  }, [img, draft, look]);
+    const timer = setTimeout(() => canvas.current && paint(canvas.current), 40);
+    // The small slide previews are redrawn a little later, so typing stays smooth.
+    const later = carousel ? setTimeout(() => slides.forEach((_, i) => thumbs.current[i] && paint(thumbs.current[i]!, i)), 160) : undefined;
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(later);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- paint reads exactly these values
+  }, [assets, draft, look, carousel, slides, at]);
 
   const set = (k: keyof Fields) => (v: string) => {
     setFields((f) => ({ ...f, [k]: v }));
@@ -153,39 +201,63 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
   const downloadReason = !img ? T.loadingPhoto : !parsed.success ? Object.values(errors)[0] : null;
   const badgeHint = look.template === "badge" && !draft.mrp && !draft.offer ? T.badgeHint : null;
 
+  const fileBase = `haat-${carousel ? "carousel" : "post"}-${result.key.slice(0, 8)}-${look.format}`;
+
+  /** Every slide as a PNG, drawn fresh on a canvas of its own. */
+  async function slideBlobs(): Promise<Blob[] | null> {
+    const out: Blob[] = [];
+    for (let i = 0; i < slides.length; i++) {
+      const c = document.createElement("canvas");
+      paint(c, i);
+      const blob = await toBlob(c);
+      if (!blob) return null;
+      out.push(blob);
+    }
+    return out;
+  }
+
+  /** The image on screen: the single post, or the slide being looked at. */
   async function download() {
     if (!canvas.current || !img || downloadReason) return;
     setDownloading(true);
-    // Redraw now rather than trust the last animation frame: browsers pause
-    // those in background tabs, and the file must match the current fields.
-    renderPost(canvas.current, img, draft, look);
-    canvas.current.toBlob((blob) => {
-      setDownloading(false);
-      if (!blob) return;
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `haat-post-${result.key.slice(0, 8)}-${look.format}.png`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    }, "image/png");
+    // Redraw now rather than trust the last timer: the file must match the current fields.
+    paint(canvas.current);
+    const blob = await toBlob(canvas.current);
+    setDownloading(false);
+    if (blob) save(blob, carousel ? `${fileBase}-${at + 1}.png` : `${fileBase}.png`);
+  }
+
+  /** The whole carousel as one .zip, slides numbered in posting order. */
+  async function downloadAll() {
+    if (!img || downloadReason) return;
+    setDownloading(true);
+    const blobs = await slideBlobs();
+    if (blobs) {
+      const entries = await Promise.all(blobs.map(async (b, i) => ({ name: `${fileBase}-${i + 1}.png`, data: new Uint8Array(await b.arrayBuffer()) })));
+      save(new Blob([zipStore(entries) as BlobPart], { type: "application/zip" }), `${fileBase}.zip`);
+    }
+    setDownloading(false);
   }
 
   /** Phone share sheet with the post and, if written, its caption — the shortest path to posting. */
   async function share() {
     if (!canvas.current || !img || downloadReason) return;
     setShareNote(null);
-    renderPost(canvas.current, img, draft, look);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.current!.toBlob(resolve, "image/png"));
-    if (!blob) return setShareNote(T.shareImgFailed);
+    const blobs = carousel ? await slideBlobs() : null;
+    paint(canvas.current);
+    const blob = await toBlob(canvas.current);
+    if (!blob || (carousel && !blobs)) return setShareNote(T.shareImgFailed);
     if (caption) await navigator.clipboard?.writeText(caption.text).catch(() => {});
-    const outcome = await shareImage(blob, `haat-post-${result.key.slice(0, 8)}-${look.format}.png`, caption?.text);
+    const outcome = blobs
+      ? await shareImages(blobs, blobs.map((_, i) => `${fileBase}-${i + 1}.png`), caption?.text)
+      : await shareImage(blob, `${fileBase}.png`, caption?.text);
     if (outcome === "shared" && caption) setShareNote(T.shared);
     if (outcome === "failed") setShareNote(T.shareFailed);
   }
 
   async function writeCaption() {
     if (!parsed.success) {
-      setTouched({ product: true, price: true, mrp: true, handle: true, offer: true, shopName: true });
+      setTouched({ product: true, price: true, mrp: true, handle: true, offer: true, shopName: true, details: true });
       return;
     }
     setCaptionState("working");
@@ -217,6 +289,8 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
     [X.rows.shop, draft.shopName || X.none, Boolean(errors.shopName)],
     [X.rows.handle, draft.handle ? `@${draft.handle}` : X.none, Boolean(errors.handle)],
     [X.rows.cta, T.ctas[fields.cta], false],
+    [X.rows.kind, carousel ? X.carouselOf(slides.length) : T.kinds.single.label, false],
+    ...(carousel ? ([[X.rows.details, draft.details.length ? X.detailLines(draft.details.length) : X.none, false]] as [string, string, boolean][]) : []),
     [X.rows.template, T.templates[look.template].label, false],
     [X.rows.colours, T.palettes[look.palette], false],
     [X.rows.size, `${msg.result.sizes[look.format]} · ${fmt.width}×${fmt.height}`, false],
@@ -258,6 +332,43 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
               />
             )}
           </div>
+          {carousel && (
+            <>
+              <p id="post-slides" className="mt-4 text-sm font-medium">
+                {T.slidesLabel} <span className="font-normal text-ink-3">· {T.slideOf(at + 1, slides.length, T.slideNames[slides[at]])}</span>
+              </p>
+              <div role="radiogroup" aria-labelledby="post-slides" className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                {slides.map((s, i) => (
+                  <button
+                    key={s}
+                    type="button"
+                    role="radio"
+                    aria-checked={at === i}
+                    aria-label={T.slideOf(i + 1, slides.length, T.slideNames[s])}
+                    tabIndex={rovingTabIndex(at === i, i, true)}
+                    onKeyDown={radioKeyDown}
+                    onClick={() => setSlideAt(i)}
+                    className="option min-h-11 w-24 shrink-0 p-1.5 text-center"
+                  >
+                    <canvas
+                      ref={(el) => {
+                        thumbs.current[i] = el;
+                      }}
+                      width={fmt.width}
+                      height={fmt.height}
+                      aria-hidden
+                      className="h-auto w-full rounded"
+                      style={{ aspectRatio: `${fmt.width} / ${fmt.height}` }}
+                    />
+                    <span className="mt-1 block truncate text-2xs font-medium">
+                      {i + 1}. {T.slideNames[s]}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1 text-xs text-ink-3">{T.slidesNote(slides.length)}</p>
+            </>
+          )}
           <p id="post-size" className="mt-4 flex items-center gap-2 text-sm font-medium">
             {T.sizeLabel} <HelpTip topic="postSize" />
           </p>
@@ -270,16 +381,45 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
                 aria-checked={look.format === f}
                 tabIndex={rovingTabIndex(look.format === f, i, true)}
                 onKeyDown={radioKeyDown}
+                disabled={carousel && !CAROUSEL_FORMATS.includes(f)}
                 onClick={() => setLook((l) => ({ ...l, format: f }))}
-                className="option min-h-11 px-3 py-2 text-sm"
+                className="option min-h-11 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <span className="font-semibold">{msg.result.sizes[f]}</span> <span className="text-2xs text-ink-3 tabular-nums">{FORMATS[f].ratio}</span>
               </button>
             ))}
           </div>
+          {carousel && <p className="mt-2 text-xs text-ink-3">{T.carouselNoStory}</p>}
         </div>
 
         <div className="space-y-6">
+          <section className="card space-y-3 p-5 sm:p-6">
+            <h2 id="post-kind" className="text-base font-semibold tracking-tight">
+              {T.kindLabel}
+            </h2>
+            <div role="radiogroup" aria-labelledby="post-kind" className="grid grid-cols-2 gap-2">
+              {(["single", "carousel"] as Kind[]).map((k, i) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="radio"
+                  aria-checked={kind === k}
+                  tabIndex={rovingTabIndex(kind === k, i, true)}
+                  onKeyDown={radioKeyDown}
+                  onClick={() => {
+                    setKind(k);
+                    // A carousel is a feed post: a story size moves to the 4:5 post.
+                    if (k === "carousel") setLook((l) => (CAROUSEL_FORMATS.includes(l.format) ? l : { ...l, format: "post" }));
+                  }}
+                  className="option min-h-11 px-3 py-2.5 text-left"
+                >
+                  <span className="block text-sm font-semibold">{T.kinds[k].label}</span>
+                  <span className="mt-0.5 block text-2xs leading-tight text-ink-3">{T.kinds[k].hint}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
           <section className="card space-y-4 p-5 sm:p-6">
             <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight">
               {T.whatsOn} <HelpTip topic="postFields" />
@@ -298,6 +438,22 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
             <Field label={T.offer} hint={msg.common.optional} error={err("offer")}>
               <input value={fields.offer} onChange={(e) => set("offer")(e.target.value)} onBlur={blur("offer")} maxLength={22} placeholder={T.offerPh} className="input" />
             </Field>
+            {carousel && (
+              <Field label={T.details} hint={T.detailsHint}>
+                <textarea
+                  value={fields.details}
+                  onChange={(e) => {
+                    set("details")(e.target.value);
+                    setFromKit(false);
+                  }}
+                  rows={MAX_DETAILS}
+                  maxLength={MAX_DETAILS * (DETAIL_CHARS + 2)}
+                  placeholder={T.detailsPh}
+                  className="input font-[inherit] text-sm leading-relaxed"
+                />
+              </Field>
+            )}
+            {carousel && fromKit && <p className="-mt-2 text-xs text-ink-3">{T.detailsFromKit}</p>}
             <div className="grid grid-cols-2 gap-3">
               <Field label={T.shopName} help="postShop" hint={msg.common.remembered} error={err("shopName")}>
                 <input value={fields.shopName} onChange={(e) => set("shopName")(e.target.value)} onBlur={blur("shopName")} maxLength={30} placeholder="Kadam Studio" className="input" />
@@ -322,7 +478,7 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
             <p id="post-template" className="flex items-center gap-2 text-sm font-medium">
               {T.templateLabel} <HelpTip topic="template" />
             </p>
-            <div role="radiogroup" aria-labelledby="post-template" className="grid grid-cols-3 gap-2">
+            <div role="radiogroup" aria-labelledby="post-template" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {(Object.keys(TEMPLATES) as (keyof typeof TEMPLATES)[]).map((t, i) => (
                 <button
                   key={t}
@@ -460,12 +616,23 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
               ))}
             </dl>
             <div className="space-y-3 border-t border-line bg-paper-2/60 p-5 sm:p-6">
-              <button type="button" onClick={download} disabled={Boolean(downloadReason) || downloading} className="btn-primary w-full !py-3 !text-base">
-                {downloading ? T.preparing : T.download(msg.result.sizes[look.format], fmt.width, fmt.height)}
-              </button>
+              {carousel ? (
+                <>
+                  <button type="button" onClick={downloadAll} disabled={Boolean(downloadReason) || downloading} className="btn-primary w-full !py-3 !text-base">
+                    {downloading ? T.preparing : T.downloadAll(slides.length)}
+                  </button>
+                  <button type="button" onClick={download} disabled={Boolean(downloadReason) || downloading} className="btn-ghost w-full">
+                    {T.downloadSlide(at + 1)}
+                  </button>
+                </>
+              ) : (
+                <button type="button" onClick={download} disabled={Boolean(downloadReason) || downloading} className="btn-primary w-full !py-3 !text-base">
+                  {downloading ? T.preparing : T.download(msg.result.sizes[look.format], fmt.width, fmt.height)}
+                </button>
+              )}
               {shareable && (
                 <button type="button" onClick={share} disabled={Boolean(downloadReason)} className="btn-ghost w-full !py-3 !text-base">
-                  {T.share}
+                  {carousel ? T.shareAll(slides.length) : T.share}
                 </button>
               )}
               {downloadReason && <p className="text-center text-xs text-ink-3">{downloadReason}</p>}

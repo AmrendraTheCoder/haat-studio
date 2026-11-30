@@ -34,7 +34,7 @@ src/components/site/          wordmark, nav, footer, scallop, ticker (Haat look 
 src/components/shared/        BeforeAfter slider, Placeholder
 src/components/studio/        StudioApp (state machine), Steps, ResultStep, Pipeline, parts
 src/lib/llm/        completeJSON(): the only text-AI call site — provider chain, JSON extraction, zod validation
-src/lib/posts/      spec.ts (shared schema, templates, palettes), render.ts (canvas, browser-only), caption.ts
+src/lib/posts/      spec.ts (shared schema, templates, palettes, carousel slides), render.ts (canvas, browser-only: 5 templates + carousel slides), zip.ts (store-only .zip for carousels), caption.ts
 src/lib/research/   schema.ts (shared), build.ts (prompt, calculated economics + moments, template fallback, storage)
 src/lib/market/     engines.ts (price band, SEO title, hashtags, positioning: port of analysis/market.py), catalogue.ts (loads MARKET_FILE)
 src/lib/guard.ts    requirePasscode() for every creating route (STUDIO_PASSCODE)
@@ -178,7 +178,7 @@ npm run eval           # real generations; spends quota
 | 1. Proper UI + demo mode | Done |
 | 2. First real results + baseline | Done 2026-10-26 — docs/eval-2026-10-26-baseline.md |
 | 3. Quality | Partly: preset suitability. Needs real Indian garments from sellers |
-| 4. Post maker | Done. Templates verified in the browser; AI captions verified live with Gemini 2.5 Flash (exact prices, Hinglish) |
+| 4. Post maker | Done. 5 templates + carousel (cover, price, details, garment, order) added 2026-11-30, see docs/roadmap-ui-flow.md; verified in the browser at 4:5 (story size and Hindi for the new ones not yet); AI captions verified live with Gemini 2.5 Flash (exact prices, Hinglish) |
 | 5. Market research | Done. Verified live with Gemini 2.5 Flash (~9 s per report) and on the template path |
 | 6. Deployment | Production build + standalone server verified locally (all routes, sharp exports). Docker image not built here (Docker Desktop wasn't running); Space not created (needs the user's write token) |
 | Hindi | Done 2026-10-26. Header toggle; every screen, the post canvas, captions (English / Hinglish / हिन्दी) and research reports. Verified live with Gemini 2.5 Flash. Wording not yet reviewed by a native speaker |

@@ -231,3 +231,71 @@ describe("passcode guard", () => {
     expect(requirePasscode(req("diwali2026"))).toBeNull();
   });
 });
+
+/* ── Post templates and carousel (pure parts; the drawing itself is checked in the browser) ── */
+import { carouselSlides, parseDetails, savings, CAROUSEL_FORMATS, MAX_DETAILS, DETAIL_CHARS, TEMPLATES, PALETTES } from "@/lib/posts/spec";
+import { crc32, zipStore } from "@/lib/posts/zip";
+
+describe("carousel", () => {
+  it("always has a cover, the price and how to order; leaves out slides with nothing to say", () => {
+    expect(carouselSlides({ details: 0, garment: false })).toEqual(["cover", "price", "order"]);
+    expect(carouselSlides({ details: 2, garment: true })).toEqual(["cover", "price", "details", "garment", "order"]);
+    expect(carouselSlides({ details: 0, garment: true })).toEqual(["cover", "price", "garment", "order"]);
+  });
+  it("is never a story", () => {
+    expect(CAROUSEL_FORMATS).not.toContain("story");
+  });
+  it("reads detail lines: strips bullets, drops blanks, keeps four, shortens long ones", () => {
+    const lines = parseDetails(`- Pure cotton\n\n2) Hand block print\n• Sizes S to XL\n* Wash cold\nfifth line\n`);
+    expect(lines).toEqual(["Pure cotton", "Hand block print", "Sizes S to XL", "Wash cold"]);
+    expect(lines.length).toBeLessThanOrEqual(MAX_DETAILS);
+    const long = parseDetails("x".repeat(200))[0];
+    expect(long.length).toBe(DETAIL_CHARS);
+    expect(long.endsWith("…")).toBe(true);
+  });
+  it("states a saving only against a higher MRP", () => {
+    expect(savings({ price: 1299, mrp: 1599 })).toBe(300);
+    expect(savings({ price: 1299, mrp: undefined })).toBeNull();
+    expect(savings({ price: 1299, mrp: 1299 })).toBeNull();
+  });
+  it("has wording in both languages for every template, palette, slide and order step", () => {
+    for (const lang of ["en", "hi"] as const) {
+      const T = messages[lang].post;
+      expect(Object.keys(T.templates).sort()).toEqual(Object.keys(TEMPLATES).sort());
+      expect(Object.keys(T.palettes).sort()).toEqual(Object.keys(PALETTES).sort());
+      expect(Object.keys(T.slideNames).sort()).toEqual(["cover", "details", "garment", "order", "price"]);
+      for (const steps of Object.values(T.steps)) expect(steps).toHaveLength(3);
+    }
+  });
+});
+
+describe("zip", () => {
+  it("computes the standard CRC-32", () => {
+    expect(crc32(new TextEncoder().encode("hello"))).toBe(0x3610a686);
+    expect(crc32(new Uint8Array())).toBe(0);
+  });
+  it("writes an archive whose entries can be read back", () => {
+    const files = [
+      { name: "a-1.png", data: new Uint8Array([1, 2, 3, 4, 5]) },
+      { name: "a-2.png", data: new TextEncoder().encode("second file") },
+    ];
+    const zip = zipStore(files, new Date(2026, 10, 30, 12, 0, 0));
+    const v = new DataView(zip.buffer);
+    const end = zip.length - 22;
+    expect(v.getUint32(end, true)).toBe(0x06054b50);
+    expect(v.getUint16(end + 10, true)).toBe(2);
+    let at = v.getUint32(end + 16, true);
+    for (const f of files) {
+      expect(v.getUint32(at, true)).toBe(0x02014b50);
+      const nameLen = v.getUint16(at + 28, true);
+      const local = v.getUint32(at + 42, true);
+      expect(new TextDecoder().decode(zip.slice(at + 46, at + 46 + nameLen))).toBe(f.name);
+      expect(v.getUint32(local, true)).toBe(0x04034b50);
+      const size = v.getUint32(local + 18, true);
+      const data = zip.slice(local + 30 + nameLen, local + 30 + nameLen + size);
+      expect([...data]).toEqual([...f.data]);
+      expect(v.getUint32(local + 14, true)).toBe(crc32(f.data));
+      at += 46 + nameLen;
+    }
+  });
+});

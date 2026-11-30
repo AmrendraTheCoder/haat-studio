@@ -35,7 +35,13 @@ ${
   research
     ? `Audience (from the seller's research): ${research.findings.audience.persona}
 They value: ${research.findings.audience.whatTheyValue.join(", ")}
-Local hashtags for their city: ${research.findings.hashtags.local.join(" ") || "none"}`
+Local hashtags for their city: ${research.findings.hashtags.local.join(" ") || "none"}${
+        research.kit
+          ? `
+The seller's marketplace listing (the post must agree with it; mention only these facts): ${research.kit.title}. ${research.kit.bullets.join("; ")}
+Hashtags from the listing (start from these): ${research.kit.hashtags.join(" ")}`
+          : ""
+      }`
     : ""
 }`;
 }

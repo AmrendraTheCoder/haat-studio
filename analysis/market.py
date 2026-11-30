@@ -154,6 +154,12 @@ def pattern_in(title):
     return next((k for k, _ in PATTERN if k in t), None)
 
 
+def ranked(counter):
+    """Highest score first, ties broken alphabetically. Counter.most_common breaks ties by insertion
+    order, which follows Python's per-run set order, so the same data gave different lists."""
+    return sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))
+
+
 def D(r):
     """Demand weight of a listing: log(1 + number of ratings). Raw counts are dominated by a
     handful of bestsellers (one listing can hold a third of all ratings), so shares and lifts
@@ -199,6 +205,49 @@ SOURCES = {  # name: (file under --retail, url filter, label)
     "saree": ("sarees/details/products_detail_V2.jsonl", "/sarees/", "Sarees (Myntra)"),
     "kurta-set": ("sarees/details/products_detail_V2.jsonl", "/kurta-sets/", "Kurta sets (Myntra)"),
 }
+NOUN_WORDS = {"tshirt": r"t-?shirts?|tees?", "top": r"tops?|blouses?|tunics?|shirts?", "saree": r"sarees?|saris?", "kurta-set": r"kurtas?|kurtis?"}
+FIELD_WORDS = {
+    "gender": r"men'?s?|women'?s?|woman'?s|girls?|boys?|ladies",
+    "colour": "|".join(COLOURS),
+    "pattern": "|".join(k for k, _ in PATTERN) + r"|printed|embroidered|woven",
+    "fabric": "|".join(k for k, _ in FABRIC if k not in ("net", "blend")) + r"|pure cotton|georgette",
+    "neck": r"v-neck|v neck|round neck|crew|collar|polo|mandarin|boat neck|square neck|henley",
+    "sleeve": r"sleeveless|3/4|half sleeve|full sleeve|long sleeve|short sleeve|puff",
+    "fit": r"oversized|slim fit|regular fit|relaxed|loose|straight|a-line|anarkali",
+}
+
+
+def title_style(cat, best):
+    """How the best-selling quarter of a category's listings write titles: length, which fields
+    they name (gender, colour, pattern, fabric, neck, sleeve, fit, the garment noun) and the order
+    they come in. The listing kit follows this; it is measured, not a platform rule."""
+    fields = {**FIELD_WORDS, "noun": NOUN_WORDS[cat]}
+    seqs, present = collections.Counter(), collections.Counter()
+    for r in best:
+        t = r["title"].lower()
+        if r["brand"]:
+            t = t.replace(r["brand"].lower(), " ")
+        pos = {}
+        for f, pat in fields.items():
+            m = re.search(rf"\b(?:{pat})\b", t)
+            if m:
+                pos[f] = m.start()
+                present[f] += 1
+        seqs[tuple(sorted(pos, key=pos.get))] += 1
+    order = []  # pairwise majority order of the fields most titles name
+    common = [f for f in fields if present[f] >= 0.3 * len(best)]
+    before = collections.Counter()
+    for seq, n in seqs.items():
+        for i, x in enumerate(seq):
+            for y in seq[i + 1:]:
+                before[(x, y)] += n
+    order = sorted(common, key=lambda f: -sum(before[(f, g)] - before[(g, f)] for g in common))
+    lens = [len(r["title"]) for r in best]
+    return {"listings": len(best), "chars": {k: round(q(lens, p)) for k, p in (("p25", 0.25), ("median", 0.5), ("p75", 0.75))},
+            "field_share": {f: round(present[f] / len(best), 2) for f in fields}, "field_order": order,
+            "brand_first": round(sum(1 for r in best if r["brand"] and r["title"].lower().startswith(r["brand"].lower())) / len(best), 2)}
+
+
 KNOWN = ("fabric", "neck", "sleeve", "pattern", "fit")
 holdout = {}
 
@@ -245,7 +294,7 @@ def segment_keywords(r, train, drop, n=15):
     for t in seg:
         for w in title_words(t["title"], drop):
             kw[w] += D(t)
-    return len(seg), [w for w, _ in kw.most_common(n)]
+    return len(seg), [w for w, _ in ranked(kw)[:n]]
 
 
 out = {"source": f"retail catalogue at {a.retail}", "generated": date.today().isoformat(),
@@ -325,7 +374,9 @@ for cat in a.categories.split(","):
     best_ids = {id(r) for r in best}
     rest = [r for r in items if id(r) not in best_ids]
 
+    style = title_style(cat, best)
     out["categories"][cat] = {
+        "title_style": style,
         "label": label, "listings_raw": len(raw), "families": len(fams), "after_cleaning": len(items), "price_outliers_removed": len(outliers),
         "with_ratings": len(rated), "gender": collections.Counter(r["gender"] for r in items).most_common(1)[0][0],
         "price": {k: round(q(prices, p)) for k, p in (("p10", 0.1), ("p25", 0.25), ("median", 0.5), ("p75", 0.75), ("p90", 0.9))},
@@ -341,7 +392,7 @@ for cat in a.categories.split(","):
                          "discount_vs_ratings": spearman([r["discount"] or 0 for r in rated], [r["ratings"] for r in rated]),
                          "price_vs_stars": spearman([r["price"] for r in rated], [r["rating"] for r in rated])},
         "tiers": tiers, "tier_cuts": [round(t1), round(t2)], "attributes": attrs,
-        "seo_keywords": [{"term": t, "score": round(s, 1)} for t, s in kw.most_common(20)],
+        "seo_keywords": [{"term": t, "score": round(s, 1)} for t, s in ranked(kw)[:20]],
         "title_length": {"top_quartile_median": q([len(r["title"]) for r in best], 0.5), "rest_median": q([len(r["title"]) for r in rest], 0.5)},
         # a fixed random sample keeps the file small for the big catalogues
         "price_points": [[round(r["price"]), r["ratings"], r["rating"], round(r["discount"] or 0)] for r in random.Random(0).sample(items, min(len(items), 4000))],
@@ -394,7 +445,7 @@ if os.path.exists(a.example):
             ws = [w for w in re.findall(r"[a-z]+", r["title"].lower()) if w not in STOP and len(w) > 3 and w not in r["brand"].lower()]
             for w in set(ws):
                 ck[w] += D(r)
-        missing = [w for w, _ in ck.most_common(25) if w not in title.lower()][:8]
+        missing = [w for w, _ in ranked(ck)[:25] if w not in title.lower()][:8]
         seo = {"title": title, "title_chars": len(title), "benchmark_title_chars": c["title_length"]["top_quartile_median"],
                "keywords_used": [t for t in terms[:12] if t in title.lower()], "keywords_to_consider": missing,
                "description_bullets": [f"{f}" for f in facts] + [f"Sizes {ex.get('sizes', 'S–XXL')}", "Easy returns / exchange (only if you offer it)"]}
@@ -432,12 +483,13 @@ if a.app_out:
     app = {"version": 1, "generated": out["generated"], "assumptions": out["assumptions"], "attributes": list(ATTRS), "categories": {}}
     for cat, items in catalogues.items():
         c = out["categories"][cat]
-        values = {k: sorted({r[k] for r in items if r[k]}, key=lambda v: -sum(1 for r in items if r[k] == v)) for k in ATTRS}
-        values = {k: [v for v in vs if sum(1 for r in items if r[k] == v) >= 5][:24] for k, vs in values.items()}
+        counts = {k: collections.Counter(r[k] for r in items if r[k]) for k in ATTRS}
+        values = {k: [v for v, _ in ranked(counts[k])] for k in ATTRS}  # ties alphabetical, so codes are stable
+        values = {k: [v for v in vs if counts[k][v] >= 5][:24] for k, vs in values.items()}
         idx = {k: {v: i for i, v in enumerate(vs)} for k, vs in values.items()}
         sample = random.Random(0).sample(items, min(len(items), a.app_sample))
         app["categories"][cat] = {
-            **{k: c[k] for k in ("label", "gender", "after_cleaning", "price", "mrp_median", "discount", "rating", "tiers", "tier_cuts", "demand_concentration", "correlations", "title_length")},
+            **{k: c[k] for k in ("label", "gender", "after_cleaning", "price", "mrp_median", "discount", "rating", "tiers", "tier_cuts", "demand_concentration", "correlations", "title_length", "title_style")},
             "attributes": {k: v for k, v in c["attributes"].items() if k in ATTRS},
             "seo_keywords": c["seo_keywords"],
             "values": values,

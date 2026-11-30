@@ -37,6 +37,8 @@ export interface CatalogueCategory {
   demand_concentration: { top10_brand_share: number; top1_listing_share: number; hhi: number };
   correlations: { price_vs_ratings: number | null; discount_vs_ratings: number | null; price_vs_stars: number | null };
   title_length: { top_quartile_median: number | null; rest_median: number | null };
+  /** How the best-selling quarter write titles (analysis/market.py title_style); absent in older catalogues. */
+  title_style?: { listings: number; chars: { p25: number; median: number; p75: number }; field_share: Record<string, number>; field_order: string[]; brand_first: number };
   attributes: Partial<Record<MarketAttr, AttrRow[]>>;
   seo_keywords: { term: string; score: number }[];
   /** Attribute value tables; items refer to them by index. */

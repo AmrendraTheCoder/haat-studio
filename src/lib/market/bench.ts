@@ -14,7 +14,10 @@
  *    "what high-demand listings use"; we count tags about this product, false and malformed tags.
  *  - honesty: numbers in the generated text that appear nowhere in what the model was given.
  */
+import { GENERIC, claimVocab, falseClaims, inventedNumbers, numbers, words, type Vocab } from "./claims";
 import { MARKET_ATTRS, quantile, type CatalogueCategory, type MarketAttr, type Pricing, type ProductFacts } from "./engines";
+
+export { claimVocab, falseClaims, inventedNumbers, numbers, words, type Vocab };
 
 export type Tier = "value" | "mid" | "premium";
 
@@ -28,8 +31,6 @@ export interface HeldOut {
   segmentKeywords: string[];
   truthKeywords: string[];
 }
-
-export const words = (s: string) => (s.toLowerCase().match(/[a-z0-9%]+/g) ?? []) as string[];
 
 /* ── price ── */
 
@@ -48,47 +49,6 @@ export function priceScore(band: [number, number], real: number): PriceScore | n
   if (!(lo > 0) || !(real > 0)) return null;
   const mid = (lo + hi) / 2;
   return { inside: real >= lo && real <= hi, relWidth: (hi - lo) / mid, ape: Math.abs(mid - real) / real, centred15: Math.abs(real - mid) <= 0.15 * mid };
-}
-
-/* ── attribute words: what a word in a title or tag claims about the product ── */
-
-const GENERIC = new Set(["other", "blend", "sleeve", "neck", "fit", "print", "graphic", "regular", "woven", "motifs", "ethnic", "short", "half", "long", "round", "crew", "high"]);
-// Fabric, pattern and colour words make checkable claims; neck/sleeve/fit words are too generic in titles.
-const CLAIM_ATTRS: MarketAttr[] = ["fabric", "pattern", "colour"];
-
-export type Vocab = Map<string, { attr: MarketAttr; values: Set<string> }[]>;
-
-/** Word → the attribute values it names, from the catalogue's own value lists. */
-export function claimVocab(values: Partial<Record<MarketAttr, string[]>>): Vocab {
-  const v: Vocab = new Map();
-  for (const attr of CLAIM_ATTRS) {
-    for (const value of values[attr] ?? []) {
-      for (const w of words(value.replace(/\//g, " "))) {
-        if (w.length < 4 || GENERIC.has(w)) continue;
-        const list = v.get(w) ?? [];
-        const hit = list.find((x) => x.attr === attr);
-        if (hit) hit.values.add(value);
-        else list.push({ attr, values: new Set([value]) });
-        v.set(w, list);
-      }
-    }
-  }
-  return v;
-}
-
-/** Words in the text that contradict an attribute we know (title says "cotton", fabric is Polyester). */
-export function falseClaims(text: string, attrs: HeldOut["attributes"], vocab: Vocab): string[] {
-  const out = new Set<string>();
-  // Hashtags glue words together (#cottontshirt): look for vocabulary words inside each token too.
-  const tokens = words(text);
-  for (const [w, claims] of vocab) {
-    if (!tokens.some((t) => t === w || (t.length > w.length && t.includes(w)))) continue;
-    for (const c of claims) {
-      const known = attrs[c.attr];
-      if (known && !c.values.has(known)) out.add(w);
-    }
-  }
-  return [...out];
 }
 
 /* ── title ── */
@@ -134,18 +94,6 @@ export function tagScore(tags: string[], item: HeldOut, vocab: Vocab): TagScore 
     else if (about.some((w) => body.includes(w))) onProduct++;
   }
   return { n: tags.length, malformed, onProduct, falseClaims: wrong };
-}
-
-/* ── honesty ── */
-
-/** Numbers as written ("₹1,499" → "1499", "3/4" → "3", "4"). */
-export const numbers = (s: string) => (s.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, "").replace(/\.0+$/, ""));
-
-/** Numbers in the generated texts that appear nowhere in the prompt the model was given. */
-export function inventedNumbers(texts: string[], prompt: string, also: number[] = []): { total: number; invented: string[] } {
-  const allowed = new Set([...numbers(prompt), ...also.map(String)]);
-  const all = texts.flatMap(numbers);
-  return { total: all.length, invented: all.filter((n) => !allowed.has(n)) };
 }
 
 /* ── statistics ── */

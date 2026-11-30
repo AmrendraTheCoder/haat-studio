@@ -1,0 +1,40 @@
+{
+ "generated": "2026-11-30",
+ "grid": {
+  "cities": 30,
+  "types": 4,
+  "dates": 12,
+  "windowDays": 75
+ },
+ "notes": [
+  "No ground truth for regional demand: this measures what the seller is shown, not sales.",
+  "offRegion and wrongWear are judged by the new calendar's own region and wear table (general knowledge of where a festival is major), so they count what the old list showed against it.",
+  "The old list ended in March 2027, so it showed nothing for most of the year: see emptyShare."
+ ],
+ "old": {
+  "reports": 1440,
+  "shown": 1680,
+  "empty": 960,
+  "offRegion": 312,
+  "wrongWear": 540,
+  "sourced": 0,
+  "shownPerReport": 1.17,
+  "emptyShare": 0.667,
+  "offRegionShare": 0.186,
+  "wrongWearShare": 0.321,
+  "sourcedShare": 0
+ },
+ "new": {
+  "reports": 1440,
+  "shown": 2924,
+  "empty": 166,
+  "offRegion": 0,
+  "wrongWear": 0,
+  "sourced": 2924,
+  "shownPerReport": 2.03,
+  "emptyShare": 0.115,
+  "offRegionShare": 0,
+  "wrongWearShare": 0,
+  "sourcedShare": 1
+ }
+}

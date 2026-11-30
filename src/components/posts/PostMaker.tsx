@@ -76,6 +76,8 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
         .then((rep: Report | null) => {
           setResearch(rep);
           if (rep?.answers.shopName) setFields((f) => (f.shopName ? f : { ...f, shopName: rep.answers.shopName }));
+          // A listing kit's name and price fill empty fields, so the post and the listing agree.
+          if (rep?.kit) setFields((f) => ({ ...f, product: f.product || rep.kit!.shortName.slice(0, 40), price: f.price || String(rep.kit!.price) }));
         })
         .catch(() => {});
     }

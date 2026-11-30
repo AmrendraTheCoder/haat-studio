@@ -81,6 +81,8 @@ describe("invented numbers", () => {
     expect(inventedNumbers(["Priced at ₹649 for 3/4 sleeves"], prompt).invented).toEqual([]);
     expect(inventedNumbers(["Buyers pay up to ₹899, 40% off"], prompt).invented).toEqual(["899", "40"]);
     expect(inventedNumbers(["₹899"], prompt, [899]).invented).toEqual([]);
+    expect(inventedNumbers(["#34SleeveKurta"], prompt).invented).toEqual([]);
+    expect(inventedNumbers(["100% cotton"], prompt).invented).toEqual(["100"]);
   });
 });
 

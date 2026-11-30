@@ -3,13 +3,14 @@ import { PRIVATE } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { ListingKit } from "@/components/research/ListingKit";
 import { CopyButton, PrintButton, UseForPosts } from "@/components/research/ReportActions";
 import { AppShell } from "@/components/site/AppShell";
 import { inr } from "@/lib/posts/spec";
 import { readReport } from "@/lib/research/build";
 import { getMessages } from "@/lib/i18n/server";
 import type { Messages } from "@/lib/i18n/messages";
-import type { EconomicsWarning } from "@/lib/research/schema";
+import type { EconomicsWarning, Report } from "@/lib/research/schema";
 import { label, type MarketPlan } from "@/lib/market/engines";
 import { readSetup } from "@/lib/site";
 
@@ -110,6 +111,20 @@ export default async function ReportPage({ params }: PageProps<"/research/[id]">
                     <span>
                       <strong>{(locale === "hi" && m.nameHi) || m.name}</strong> — {new Date(`${m.date}T00:00:00`).toLocaleDateString(dateLocale, { day: "numeric", month: "short" })}.{" "}
                       {(locale === "hi" && m.noteHi) || m.note}
+                      {m.regional && <span className="chip ml-1.5">{R.regionalChip}</span>}
+                      {m.listBy && m.listBy !== m.date && (
+                        <span className="mt-0.5 block text-xs text-ink-3">
+                          {R.listBy(new Date(`${m.listBy}T00:00:00`).toLocaleDateString(dateLocale, { day: "numeric", month: "short" }))}
+                          {m.source?.url && (
+                            <>
+                              {" · "}
+                              <a className="underline" href={m.source.url} target="_blank" rel="noreferrer" title={m.source.label}>
+                                {R.sourceLink}
+                              </a>
+                            </>
+                          )}
+                        </span>
+                      )}
                     </span>
                   </li>
                 ))}
@@ -119,6 +134,8 @@ export default async function ReportPage({ params }: PageProps<"/research/[id]">
             )}
           </section>
         </div>
+
+        {report.geo && <GeoSection geo={report.geo} R={R} dateLocale={dateLocale} />}
 
         <section className="card mt-4 p-5">
           <h2 className="text-base font-semibold">{R.whoBuys}</h2>
@@ -160,6 +177,16 @@ export default async function ReportPage({ params }: PageProps<"/research/[id]">
         </section>
 
         {report.market && <MarketSection plan={report.market} t={t} />}
+        {report.market && (
+          <ListingKit
+            reportId={report.id}
+            initial={report.kit}
+            // the middle of the recommended band, rounded to a price ending in 9
+            suggestedPrice={Math.max(Math.round((report.market.pricing.band[0] + report.market.pricing.band[1]) / 20) * 10 - 1, report.market.pricing.floorFor30 ?? 0)}
+            product={a.product}
+            platform={report.market.category.label.match(/\((.*)\)/)?.[1] ?? "marketplace"}
+          />
+        )}
 
         <section className="mt-8">
           <h2 className="text-xl font-semibold tracking-tight">{R.weekPosts}</h2>
@@ -228,6 +255,32 @@ export default async function ReportPage({ params }: PageProps<"/research/[id]">
         </section>
       </main>
     </AppShell>
+  );
+}
+
+/** Milestone 5: the seller's state, the wedding season and the season's fabrics, each with its basis. */
+function GeoSection({ geo, R, dateLocale }: { geo: NonNullable<Report["geo"]>; R: Messages["report"]; dateLocale: string }) {
+  const d = (x: string) => new Date(`${x}T00:00:00`).toLocaleDateString(dateLocale, { day: "numeric", month: "short" });
+  return (
+    <section className="card mt-4 p-5">
+      <h2 className="text-base font-semibold">{R.geoTitle}</h2>
+      <p className="mt-2 text-sm text-ink-2">{geo.state ? R.state(geo.state) : R.unknownCity(geo.city)}</p>
+      {geo.wedding && (
+        <p className="mt-2 text-sm">
+          {geo.wedding.status === "now" ? R.weddingNow(d(geo.wedding.to)) : R.weddingSoon(d(geo.wedding.from), d(geo.wedding.to), d(geo.wedding.listBy))}{" "}
+          <a className="text-xs text-ink-3 underline" href={geo.wedding.source.url} target="_blank" rel="noreferrer" title={geo.wedding.source.label}>
+            {R.sourceLink}
+          </a>
+          <span className="block text-xs text-ink-3">{R.weddingNote}</span>
+        </p>
+      )}
+      <p className="mt-3 text-sm">
+        <strong>{R.seasonTitle[geo.season.name]}:</strong> {dateLocale === "hi-IN" ? geo.season.fabricsHi : geo.season.fabrics}
+        <span className="block text-xs text-ink-3">{R.seasonNote}</span>
+      </p>
+      <p className="mt-3 text-xs text-ink-3">{R.leadNote(geo.leadDays.festival, geo.leadDays.wedding)}</p>
+      <p className="mt-1 text-xs text-ink-3">{R.noRegionalData}</p>
+    </section>
   );
 }
 

@@ -78,10 +78,10 @@ describe("research (phase 5)", () => {
   });
 
   it("lists only upcoming moments inside the window, with days away", () => {
-    const m = upcomingMoments(new Date("2026-10-26T10:00:00Z"));
-    expect(m[0]).toMatchObject({ name: "Diwali", nameHi: "दिवाली", daysAway: 13 });
+    const m = upcomingMoments(new Date("2026-12-01T10:00:00Z"));
+    expect(m[0]).toMatchObject({ name: "Christmas", nameHi: "क्रिसमस", daysAway: 24 });
     expect(m.every((x) => x.daysAway >= 0 && x.daysAway <= 75)).toBe(true);
-    expect(m.find((x) => x.name === "Valentine's Day")).toBeUndefined();
+    expect(m.find((x) => x.name === "Holi")).toBeUndefined(); // 112 days away
   });
 
   it("tidies model output: hashtags, price order, weekday order", () => {

@@ -24,6 +24,9 @@ import { claimVocab, inventedNumbers, meanCI, pairedDiff, priceScore, pricingV1,
 
 const args = process.argv.slice(2);
 const FRESH = args.includes("--fresh");
+/** Score only what the cache holds; listings whose batch is not cached count as unanswered. */
+const CACHE_ONLY = args.includes("--cache-only");
+let misses = 0;
 const LIMIT = Number(args[args.indexOf("--limit") + 1]) || Infinity;
 const MODEL = process.env.BENCH_MODEL ?? "gemini/gemini-2.5-flash";
 /** v1 = the engine as at Milestone 1 (reproduces its results from the cache); current = src/lib/market/engines.ts. */
@@ -95,6 +98,10 @@ async function ask(arm: "grounded" | "ungrounded", batch: HeldOut[]): Promise<{ 
   const key = createHash("sha256").update(MODEL + SYSTEM + prompt).digest("hex").slice(0, 16);
   const file = path.join(DIR, "ai-cache", `${arm}-${key}.json`);
   if (!FRESH && existsSync(file)) return { ...JSON.parse(readFileSync(file, "utf8")), prompt };
+  if (CACHE_ONLY) {
+    misses++;
+    return { answers: [], via: "", prompt };
+  }
   for (let attempt = 0; ; attempt++) {
     try {
       const out = await completeJSON(reply, { system: SYSTEM, prompt, maxTokens: 4000, temperature: 0.2 }, [candidate(MODEL)]);
@@ -145,7 +152,7 @@ for (const arm of ["grounded", "ungrounded"] as const) {
   for (let i = 0; i < items.length; i += BATCH) {
     const batch = items.slice(i, i + BATCH);
     const { answers, via } = await ask(arm, batch);
-    vias.add(via);
+    if (via) vias.add(via);
     for (const it of batch) {
       const a = answers.find((x) => x.id === it.id || x.id === `id ${it.id}`);
       // each product is judged against its own block of the prompt plus the shared instructions
@@ -217,4 +224,4 @@ for (const arm of ARMS) {
   console.log(`\n${arm} (${s.answered}/${s.listings} answered)`);
   for (const k of METRICS) console.log(`  ${k.padEnd(24)} ${f(s[k], !["falseTags", "malformed"].includes(k))}`);
 }
-console.log(`\nwrote ${OUT}`);
+console.log(`\nwrote ${OUT}${CACHE_ONLY ? ` (cache only: ${misses} batches not cached)` : ""}`);

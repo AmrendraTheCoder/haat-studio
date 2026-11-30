@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { MARKET_TYPES, type MarketPlan } from "@/lib/market/engines";
+import type { GeoPlan } from "@/lib/market/calendar";
+import type { Kit } from "@/lib/market/kit";
 
 /**
  * Phase 5 — market research. Pure data and validation: imported by the
@@ -110,6 +112,12 @@ export interface Moment {
   nameHi?: string;
   noteHi?: string;
   daysAway: number;
+  /** Date to have the listing live by; absent on reports saved before Milestone 5. */
+  listBy?: string;
+  /** A regional festival (shown because of the seller's city), not a national day. */
+  regional?: boolean;
+  tag?: string;
+  source?: { label: string; url: string };
 }
 
 export interface Report {
@@ -123,6 +131,10 @@ export interface Report {
   moments: Moment[];
   /** Price band, title, hashtags and positioning from real listings; absent without a catalogue or a product type. */
   market?: MarketPlan;
+  /** Where and when (Milestone 5): the seller's state, wedding season and the season's fabrics. */
+  geo?: Omit<GeoPlan, "moments">;
+  /** The listing kit, once the seller has made one (Milestone 4). */
+  kit?: Kit;
 }
 
 export const REPORT_ID = /^[0-9a-f]{12}$/;

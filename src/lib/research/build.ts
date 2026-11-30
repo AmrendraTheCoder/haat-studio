@@ -3,6 +3,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { env } from "@/lib/env";
 import { completeJSON, LlmUnavailable, type Candidate } from "@/lib/llm";
+import { geoPlan, wearOf } from "@/lib/market/calendar";
 import { loadCatalogue } from "@/lib/market/catalogue";
 import { blobReadJSON, blobWriteJSON, storesInBlob } from "@/lib/blob";
 import { marketPlan, type Catalogue, type MarketPlan } from "@/lib/market/engines";
@@ -22,28 +23,11 @@ export function economics(a: Answers): Economics {
 }
 
 /**
- * Selling moments with dates we can state with confidence: fixed-date days,
- * plus Diwali 2026. Lunar festivals move every year, so they're left to the
- * AI's notes rather than printed as dates we haven't checked.
+ * Selling moments for this seller: dated, sourced days from the calendar (src/lib/market/calendar.ts),
+ * only those celebrated in the seller's state (national days always) and suited to what they sell.
  */
-const MOMENTS: { date: string; name: string; note: string; nameHi: string; noteHi: string }[] = [
-  { date: "2026-11-08", name: "Diwali", note: "Biggest gifting and new-clothes moment of the year. Post festive looks 2–3 weeks before.", nameHi: "दिवाली", noteHi: "साल का सबसे बड़ा तोहफ़ों और नए कपड़ों का मौक़ा। त्योहारी लुक 2–3 हफ़्ते पहले पोस्ट करें।" },
-  { date: "2026-11-14", name: "Children's Day", note: "Good hook for kidswear and family posts.", nameHi: "बाल दिवस", noteHi: "बच्चों के कपड़ों और फ़ैमिली पोस्ट के लिए अच्छा मौक़ा।" },
-  { date: "2026-11-27", name: "Black Friday", note: "Many Indian shoppers now expect online deals this weekend.", nameHi: "ब्लैक फ़्राइडे", noteHi: "कई ख़रीदार अब इस वीकेंड ऑनलाइन ऑफ़र की उम्मीद करते हैं।" },
-  { date: "2026-12-25", name: "Christmas", note: "Party wear and gifting.", nameHi: "क्रिसमस", noteHi: "पार्टी वियर और तोहफ़े।" },
-  { date: "2026-12-31", name: "New Year's Eve", note: "Party and going-out outfits.", nameHi: "नए साल की शाम", noteHi: "पार्टी और बाहर जाने वाले कपड़े।" },
-  { date: "2027-01-13", name: "Lohri", note: "Festive wear in Punjab and the north.", nameHi: "लोहड़ी", noteHi: "पंजाब और उत्तर भारत में त्योहारी कपड़े।" },
-  { date: "2027-01-14", name: "Makar Sankranti / Pongal (around)", note: "Regional festive wear; exact day varies by region.", nameHi: "मकर संक्रांति / पोंगल (लगभग)", noteHi: "क्षेत्रीय त्योहारी कपड़े; सही दिन जगह के हिसाब से बदलता है।" },
-  { date: "2027-01-26", name: "Republic Day sales", note: "Big marketplace sale weekend.", nameHi: "गणतंत्र दिवस सेल", noteHi: "मार्केटप्लेस पर बड़ी सेल वाला वीकेंड।" },
-  { date: "2027-02-14", name: "Valentine's Day", note: "Date-night outfits and gifting.", nameHi: "वैलेंटाइन डे", noteHi: "डेट-नाइट के कपड़े और तोहफ़े।" },
-  { date: "2027-03-08", name: "Women's Day", note: "Celebrate women makers and customers.", nameHi: "महिला दिवस", noteHi: "महिला कारीगरों और ग्राहकों का जश्न मनाएँ।" },
-];
-
-export function upcomingMoments(today: Date, withinDays = 75): Moment[] {
-  const start = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
-  return MOMENTS.map((m) => ({ ...m, daysAway: Math.round((Date.parse(`${m.date}T00:00:00Z`) - start) / 86_400_000) })).filter(
-    (m) => m.daysAway >= 0 && m.daysAway <= withinDays,
-  );
+export function upcomingMoments(today: Date, city = "", wear: ReturnType<typeof wearOf> = null, withinDays = 75): Moment[] {
+  return geoPlan(city, wear, today, withinDays).moments;
 }
 
 /* ── The AI part ── */
@@ -235,11 +219,12 @@ export async function readReport(id: string): Promise<Report | null> {
 export function planFor(a: Answers, cat: Catalogue | null, moments: Moment[]): MarketPlan | null {
   if (!a.market || !cat) return null;
   const { type, ...attributes } = a.market;
-  return marketPlan(cat, { type, attributes, cost: a.costPerPiece, shop: a.shopName, city: a.city }, moments.map((m) => ({ tag: m.name.split(" ")[0] === "Makar" ? "makarsankranti" : m.name })));
+  return marketPlan(cat, { type, attributes, cost: a.costPerPiece, shop: a.shopName, city: a.city }, moments.map((m) => ({ tag: m.tag ?? m.name })));
 }
 
 export async function createReport(a: Answers, candidates?: Candidate[], now = new Date(), catalogue?: Catalogue | null): Promise<Report & { attempts?: { id: string; error: string }[] }> {
-  const moments = upcomingMoments(now);
+  const wear = wearOf(a.market?.type, a.category);
+  const { moments, ...geo } = geoPlan(a.city, wear, now, 75);
   const market = planFor(a, catalogue === undefined ? await loadCatalogue() : catalogue, moments);
   let findings: Findings;
   let via = "template";
@@ -266,6 +251,7 @@ export async function createReport(a: Answers, candidates?: Candidate[], now = n
     via,
     economics: economics(a),
     moments,
+    geo,
     ...(market && { market }),
   };
   return { ...report, attempts };

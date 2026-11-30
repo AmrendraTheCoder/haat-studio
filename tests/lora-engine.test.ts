@@ -3,11 +3,11 @@ import { writeFileSync } from "node:fs";
 import type { ChildProcess } from "node:child_process";
 import sharp from "sharp";
 import { beforeAll, describe, expect, it } from "vitest";
-import { adapterName, fashnLoraSpace, fashnSpace } from "@/lib/tryon/fashn-space";
+import { adapterName, classify, fashnLoraSpace, fashnSpace, isBusy } from "@/lib/tryon/fashn-space";
 import { classifyPython, localLora } from "@/lib/tryon/local-lora";
 import { cacheKey, memoryStore } from "@/lib/tryon/store";
-import { createStudio, enginesFor, keySpace, type TryOnRequest } from "@/lib/tryon/studio";
-import type { Engine, EngineEvent, StreamEvent, TryOnSettings } from "@/lib/tryon/types";
+import { createStudio, enginesFor, explain, keySpace, type TryOnRequest } from "@/lib/tryon/studio";
+import { EngineError, type Engine, type EngineEvent, type StreamEvent, type TryOnSettings } from "@/lib/tryon/types";
 
 let png: Buffer;
 beforeAll(async () => {
@@ -159,5 +159,51 @@ describe("local-lora failure messages", () => {
   it("skips trailing warnings to find the real error line", () => {
     const e = classifyPython("Traceback\nValueError: bad image size\n  warnings.warn('x')", 1);
     expect(e.message).toMatch(/ValueError: bad image size/);
+  });
+});
+
+describe("FASHN Space busy refusals", () => {
+  const busy = () => new EngineError("This application is currently busy. Please try again.", "unavailable");
+
+  it("classifies Gradio's queue-full refusal as busy and retryable", () => {
+    const e = classify({ title: undefined, message: "This application is currently busy. Please try again." } as never);
+    expect(e.kind).toBe("unavailable");
+    expect(isBusy(e)).toBe(true);
+    expect(isBusy(new EngineError("runs limit", "quota"))).toBe(false);
+  });
+
+  it("waits and retries while the queue is full, showing the wait as queued", async () => {
+    const e = fashnSpace("hf_x", "s", [0, 0, 0]);
+    let calls = 0;
+    e.runOnce = async () => {
+      calls++;
+      if (calls < 3) throw busy();
+      return png;
+    };
+    const events: EngineEvent[] = [];
+    const out = await e.run({ garment: Buffer.from("g"), person: Buffer.from("p"), settings }, (ev) => events.push(ev), new AbortController().signal);
+    expect(out.equals(png)).toBe(true);
+    expect(calls).toBe(3);
+    expect(events.filter((ev) => ev.type === "queued")).toHaveLength(2);
+  });
+
+  it("gives up after the last retry and tells the seller plainly", async () => {
+    const e = fashnSpace("hf_x", "s", [0]);
+    e.runOnce = async () => {
+      throw busy();
+    };
+    await expect(e.run({ garment: Buffer.from("g"), person: Buffer.from("p"), settings }, () => {}, new AbortController().signal)).rejects.toThrow(/currently busy/);
+    expect(explain([{ engine: "fashn-space", kind: "unavailable", message: "This application is currently busy. Please try again." }])).toMatch(/free GPU is full right now.*Nothing was spent/);
+  });
+
+  it("does not retry other errors", async () => {
+    const e = fashnSpace("hf_x", "s", [0, 0]);
+    let calls = 0;
+    e.runOnce = async () => {
+      calls++;
+      throw new EngineError("runs limit", "quota");
+    };
+    await expect(e.run({ garment: Buffer.from("g"), person: Buffer.from("p"), settings }, () => {}, new AbortController().signal)).rejects.toThrow(/runs limit/);
+    expect(calls).toBe(1);
   });
 });

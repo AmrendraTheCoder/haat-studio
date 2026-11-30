@@ -245,6 +245,9 @@ export function explain(attempts: Attempt[]): string {
     const when = Number.isFinite(wait) ? ` It refills in about ${formatWait(wait)}.` : "";
     return `Today's free GPU quota is used up.${when} Photos made earlier are still saved and open instantly.`;
   }
+  if (tried.every((a) => /currently busy|queue is full|too many requests/i.test(a.message))) {
+    return "FASHN's free GPU is full right now: many people are using it at once. Nothing was spent. Try again in a few minutes.";
+  }
   if (tried.every((a) => a.kind === "timeout")) {
     return "The GPU queue is too long right now. Try again in a few minutes.";
   }

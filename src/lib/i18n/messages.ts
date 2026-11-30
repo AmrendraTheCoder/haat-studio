@@ -245,7 +245,7 @@ const en = {
     create: "Create photo",
     presets: {
       "standing-men": { label: "Standing · men's", note: "Full body, arms clear of the torso. Tops and bottoms." },
-      "standing-women": { label: "Standing · women's", note: "Wearing a dress: good for tops and dresses, not for skirts or trousers." },
+      "standing-women": { label: "Standing · women's", note: "Wearing a dress: best for dresses. A top or bottom on her has to cover part of the dress, so the AI invents the rest." },
       "casual-women": { label: "Casual · women's", note: "Tee and shorts: good for bottoms. The phone may hide part of a top." },
     } as Record<string, { label: string; note: string }>,
     reloadFailed: (m: string) => `Couldn't reload the product photo: ${m}`,
@@ -1020,7 +1020,7 @@ const hi: Messages = {
     create: "फ़ोटो बनाएँ",
     presets: {
       "standing-men": { label: "खड़ा · पुरुष", note: "पूरा शरीर, हाथ धड़ से दूर। टॉप और बॉटम के लिए।" },
-      "standing-women": { label: "खड़ी · महिला", note: "ड्रेस पहनी है: टॉप और ड्रेस के लिए अच्छी, स्कर्ट या पैंट के लिए नहीं।" },
+      "standing-women": { label: "खड़ी · महिला", note: "ड्रेस पहनी है: ड्रेस के लिए सबसे अच्छी। टॉप या बॉटम उसकी ड्रेस का कुछ हिस्सा ही ढकेगा, बाक़ी AI ख़ुद बना देगा।" },
       "casual-women": { label: "कैज़ुअल · महिला", note: "टी-शर्ट और शॉर्ट्स: बॉटम के लिए अच्छी। फ़ोन से टॉप का कुछ हिस्सा छिप सकता है।" },
     } as Record<string, { label: string; note: string }>,
     reloadFailed: (m: string) => `प्रोडक्ट फ़ोटो दोबारा लोड नहीं हो सकी: ${m}`,

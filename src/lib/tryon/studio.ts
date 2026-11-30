@@ -14,6 +14,8 @@ export interface TryOnRequest {
   prep?: Prep;
   /** "base" (default): FASHN VTON 1.5 as released. "tuned": with the LoRA adapter. */
   model?: ModelChoice;
+  /** Repaint only the category's region (see maskedFor in types.ts). */
+  masked?: boolean;
 }
 
 /** The engines that can serve a model choice, in TRYON_ENGINES order. Test engines serve both. */
@@ -102,7 +104,7 @@ export function createStudio(opts: StudioOptions): Studio {
 
   async function generate(req: TryOnRequest, key: string, emit: (e: StreamEvent) => void): Promise<StreamEvent> {
     const attempts: Attempt[] = [];
-    const input = { garment: req.garment, person: req.person, settings: req.settings };
+    const input = { garment: req.garment, person: req.person, settings: req.settings, masked: req.masked };
 
     const chain = enginesFor(opts.engines(), req.model);
     if (chain.length === 0) {
@@ -151,6 +153,7 @@ export function createStudio(opts: StudioOptions): Studio {
           ...(req.prep && { prep: req.prep }),
           ...(quality && { quality }),
           ...(engine.variant === "tuned" && { model: { variant: "tuned" as const, ...(engine.adapter && { adapter: engine.adapter }) } }),
+          ...(req.masked && { masked: true }),
         };
         await opts.store.save(meta, { "result.png": result, "garment.jpg": req.garment, "person.jpg": req.person });
         const done: StreamEvent = { type: "done", result: meta, cached: false };
@@ -188,7 +191,9 @@ export function createStudio(opts: StudioOptions): Studio {
     get: (key) => inflight.get(key),
 
     start(req) {
-      const key = cacheKey(req.garment, req.person, req.settings, keySpace(opts.engines(), req.model));
+      // Masked results get their own key space; segmentation-free keys (all earlier results) are unchanged.
+      const space = [keySpace(opts.engines(), req.model), req.masked ? "masked" : ""].filter(Boolean).join("|");
+      const key = cacheKey(req.garment, req.person, req.settings, space);
       const existing = inflight.get(key);
       if (existing) return existing;
 

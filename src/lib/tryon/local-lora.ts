@@ -80,6 +80,7 @@ export function localLora(o: LocalLoraOptions = {}): Engine {
           "--person", person, "--garment", garment, "--out", out,
           "--category", input.settings.category, "--photo-type", input.settings.photoType,
           "--steps", String(steps), "--seed", String(input.settings.seed), "--lora", adapter, "--scale", String(scale),
+          ...(input.masked ? ["--masked"] : []),
         ];
         onEvent({ type: "running", etaSeconds: Math.round(steps * SECONDS_PER_STEP_LAPTOP + LOAD_SECONDS) });
         const child = spawn(python, args, { cwd: mlDir });

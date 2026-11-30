@@ -117,7 +117,10 @@ npm run eval           # real generations; spends quota
    client must run unsandboxed. curl works in the sandbox; Node does not.
 3. **Port 3000 is often taken on this machine.** `.claude/launch.json` uses 3100.
 4. **The studio is a `globalThis` singleton** so `next dev` reloads don't create a
-   second GPU lock. Changing `createStudio` options needs a server restart.
+   second GPU lock. It calls engines and quality checks through `globalThis.__haatWiring`,
+   which every module reload refreshes, so a new engine works without a restart (an
+   "Unknown engine" 500 once came from a stale registry). Bump `STUDIO_REV` in index.ts
+   when the studio's own options change.
 5. **`DATA_DIR` must go through `path.resolve`.** `path.join(cwd, "/abs/dir")`
    nests the absolute path inside the project — test output once landed in
    `./private/tmp/...` that way.

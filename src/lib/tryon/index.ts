@@ -64,10 +64,31 @@ export async function readQuota() {
 // One studio per process. On globalThis because `next dev` re-evaluates
 // modules on every edit, and a second studio would mean a second GPU lock
 // and a second in-flight map — the exact double submission they prevent.
-const g = globalThis as { __haatStudio?: Studio };
+//
+// The studio outlives the module, so it must not keep functions from the module version that
+// created it: after an edit it would still use the old engine registry ("Unknown engine" for an
+// engine added since). Each evaluation of this module publishes its current functions on
+// globalThis, and the studio always calls through them. STUDIO_REV replaces a studio created by
+// an older version of this wiring.
+const STUDIO_REV = 2;
+const g = globalThis as {
+  __haatStudio?: Studio;
+  __haatStudioRev?: number;
+  __haatWiring?: { engines: () => Engine[]; quality: typeof checkQuality };
+};
+g.__haatWiring = { engines: enginesFromEnv, quality: checkQuality };
 
 export function studio(): Studio {
-  g.__haatStudio ??= createStudio({ engines: enginesFromEnv, store: store(), timeoutMs: env().TRYON_TIMEOUT_MS, usage: gpuLedger(store()), quality: checkQuality });
+  if (!g.__haatStudio || g.__haatStudioRev !== STUDIO_REV) {
+    g.__haatStudio = createStudio({
+      engines: () => (g.__haatWiring?.engines ?? enginesFromEnv)(),
+      store: store(),
+      timeoutMs: env().TRYON_TIMEOUT_MS,
+      usage: gpuLedger(store()),
+      quality: (input) => (g.__haatWiring?.quality ?? checkQuality)(input),
+    });
+    g.__haatStudioRev = STUDIO_REV;
+  }
   return g.__haatStudio;
 }
 

@@ -155,18 +155,18 @@ npm run eval           # real generations; spends quota
 18. **Gemini writes Devanagari hashtags for a Hindi caption** unless the system prompt
     itself says Roman letters (`caption.ts` SYSTEM + HASHTAG_RULE). A rule only in the
     user prompt was ignored.
-20. **FASHN's public Space queue fills up** ("This application is currently busy"; 30 waiting on
-    2026-11-30). fashn-space moves to public copies (FASHN_MIRRORS) straight away and only waits
-    when all are full. Quota is per token, so a copy costs the same.
-21. **A top or bottom on a model in a dress has nothing separate to replace:** segmentation-free made
-    a full dress; masked mode invented a skirt. blocksOutfit() forbids it and presetFor() switches
-    the model. The tuned AI always runs masked (it was trained on masked pairs).
 19. **Free ZeroGPU accounts have two daily limits, and neither is queryable:** 5 min of
     GPU time *and* an unpublished number of runs. On 2026-10-26 this account was
     refused after its 8th photo with ~3 min used: "You have exceeded your ZeroGPU
     runs limit". Each call also reserves 60 s up front (FASHN's Space declares no
     duration), so <60 s left means refused. The quota meter learns the run limit
     from that refusal; `ZEROGPU_DAILY_RUNS` overrides it.
+20. **FASHN's public Space queue fills up** ("This application is currently busy"; 30 waiting on
+    2026-11-30). fashn-space moves to public copies (FASHN_MIRRORS) straight away and only waits
+    when all are full. Quota is per token, so a copy costs the same.
+21. **A top or bottom on a model in a dress has nothing separate to replace:** segmentation-free made
+    a full dress; masked mode invented a skirt. blocksOutfit() forbids it and presetFor() switches
+    the model. The tuned AI always runs masked (it was trained on masked pairs).
 
 ## State
 

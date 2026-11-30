@@ -688,7 +688,7 @@ const content = (sec, kick, title) => {
     // 24c from a photo to a listing
     s = content("Market engines", "From one photo to a listing", "Four tools a seller now uses after the try-on photo");
     const tools = [
-      ["Fill from a photo", B.photo ? `type right in ${pct(B.photo.type)} of ${B.photo.n} listing photos; colour from pixels ${pct(B.photo.colour)}` : "reads type, details and colour from the garment photo", "Colour is measured in CIELAB, never guessed by the AI"],
+      ["Fill from a photo", B.photo ? `type right in ${pct(B.photo.type)} of ${B.photo.n} listing photos; sleeve ${pct(B.photo.attrs.sleeve[0])} (default: ${pct(B.photo.attrs.sleeve[1])})` : "reads type, details and colour from the garment photo", B.photo ? `Colour: our pixel measure ${pct(B.photo.colour)}, the AI's word ${pct(B.photo.colourModel)} on photos with a model: an open decision` : "Colour is measured in CIELAB"],
       ["Listing kit", B.kit ? `${pct(B.kit.false)} false claims, ${pct(B.kit.invented)} invented numbers on ${B.kit.n} listings; captions kept the price` : "title, bullets, alt text, sizes, care", "AI writes words; a code check rejects prices, numbers and claims nobody gave"],
       ["When and where", B.geo ? `old list: empty for ${B.geo.oldEmpty}% of ${B.geo.reports} reports, ${B.geo.oldOff}% off-region; now ${B.geo.newEmpty}% empty` : "festivals by state with list-by dates", "Every date sourced (DoPT 2027 list, muhurat lists); no regional sales data, and it says so"],
       ["Your sales", "record listed price and whether it sold, against the band", "Compares inside vs outside the band only after 5 listings each"],

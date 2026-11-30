@@ -60,6 +60,12 @@ Not benchmarked yet: festival timing and city advice (no ground truth in this da
 - **Colour** is measured from the pixels (`src/lib/market/attributes.ts`: Lab palette, named by Lab hue and lightness, with the backdrop and skin removed).
 - **Downstream check:** the engine's price band from the photo's attributes against the band from the true ones, on held-out listings.
 
+**What it found (375 photos, Gemini 3.1 Flash-Lite).**
+- Type was right in 95.2% of photos. Neck, sleeve, pattern and fit beat the baseline.
+- Fabric did not (13.6% against 38.9%): it cannot be seen, the model stays silent, and silence counts as wrong.
+- Colour from pixels was right in 55.0%, the model's own colour word in 76.2%. On photos with a person the model reads colour better than our pixel rules. The app still uses pixels; changing that is an open decision, to be made on a fresh photo set, not this one.
+- Pricing from the photo's attributes was as good as from the true ones (midpoint error +0.7 points, CI −4.5 to 6.4).
+
 **Caveats.**
 - The colour-naming rules were adjusted once after looking at misses on these same photos (dark and pale shades, skin), so the colour score is optimistic. A fresh photo set is needed for an unbiased number.
 - Listing photos are marketplace photos, often on a model, not the flat photos sellers upload.
@@ -78,3 +84,13 @@ The benchmark also checks these claims on unseen data:
 - whether the error falls as confidence rises;
 - whether rated held-out listings sit in the peak fifth more often than the 1 in 5 expected by chance;
 - whether stated price effects point the same way in the held-out listings.
+
+## Milestones 4 to 7
+
+| Command | What it checks |
+|---|---|
+| `npm run market:kit-bench` | The listing kit on 40 held-out listings: title keywords, title length, false claims, invented numbers, guard rejections, and whether the post maker's caption keeps the kit's price |
+| `npm run market:geo-bench` | What the selling calendar shows across 30 cities, 4 product types and 12 months, old list against new. No ground truth for regional demand: it does not claim more sales |
+| `npm run market:bench` | The whole chatbot comparison again with the current engine (`market-bench-current.json`) |
+
+All benchmark inputs are rebuilt byte-for-byte by `analysis/market.py`: keyword rankings and attribute codes break ties alphabetically, not by Python's per-run set order.

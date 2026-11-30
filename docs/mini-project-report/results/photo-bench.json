@@ -1,0 +1,840 @@
+{
+ "generated": "2026-11-30",
+ "model": "gemini/gemini-3.1-flash-lite",
+ "notes": [
+  "Accuracy is against the catalogue's attribute labels, which are themselves sometimes wrong. Attribute accuracy is strict: saying nothing counts as wrong; answeredShare is how often the model gave an allowed value.",
+  "majorityBaseline always answers the category's most common value. colour: pixels is the CIEDE2000 measurement; pixelsSameFamily also accepts Navy for Blue, Maroon for Red and similar.",
+  "Listing photos are marketplace photos (often on a model), not the flat photos sellers upload. Kurta sets have no local photos, so they are not measured.",
+  "downstream: the engine's price band on held-out listings from the true attributes vs from the photo's attributes."
+ ],
+ "byCategory": {
+  "tshirt": {
+   "photos": 125,
+   "answered": 125,
+   "type": {
+    "mean": 1,
+    "ci": [
+     1,
+     1
+    ],
+    "n": 125,
+    "groups": 125
+   },
+   "droppedPerPhoto": {
+    "mean": 0,
+    "ci": [
+     0,
+     0
+    ],
+    "n": 125,
+    "groups": 125
+   },
+   "attributes": {
+    "fabric": {
+     "labelled": 121,
+     "visionModel": {
+      "mean": 0.03305785123966942,
+      "ci": [
+       0.008264462809917356,
+       0.06611570247933884
+      ],
+      "n": 121,
+      "groups": 121
+     },
+     "answeredShare": {
+      "mean": 0.05785123966942149,
+      "ci": [
+       0.01652892561983471,
+       0.09917355371900827
+      ],
+      "n": 121,
+      "groups": 121
+     },
+     "majorityBaseline": {
+      "mean": 0.6198347107438017,
+      "ci": [
+       0.5289256198347108,
+       0.7024793388429752
+      ],
+      "n": 121,
+      "groups": 121
+     }
+    },
+    "neck": {
+     "labelled": 103,
+     "visionModel": {
+      "mean": 0.912621359223301,
+      "ci": [
+       0.8543689320388349,
+       0.9611650485436893
+      ],
+      "n": 103,
+      "groups": 103
+     },
+     "answeredShare": {
+      "mean": 0.970873786407767,
+      "ci": [
+       0.9320388349514563,
+       1
+      ],
+      "n": 103,
+      "groups": 103
+     },
+     "majorityBaseline": {
+      "mean": 0.8543689320388349,
+      "ci": [
+       0.7864077669902912,
+       0.9223300970873787
+      ],
+      "n": 103,
+      "groups": 103
+     }
+    },
+    "sleeve": {
+     "labelled": 109,
+     "visionModel": {
+      "mean": 0.8532110091743119,
+      "ci": [
+       0.7798165137614679,
+       0.9174311926605505
+      ],
+      "n": 109,
+      "groups": 109
+     },
+     "answeredShare": {
+      "mean": 0.981651376146789,
+      "ci": [
+       0.9541284403669725,
+       1
+      ],
+      "n": 109,
+      "groups": 109
+     },
+     "majorityBaseline": {
+      "mean": 0.8623853211009175,
+      "ci": [
+       0.7981651376146789,
+       0.926605504587156
+      ],
+      "n": 109,
+      "groups": 109
+     }
+    },
+    "pattern": {
+     "labelled": 116,
+     "visionModel": {
+      "mean": 0.7241379310344828,
+      "ci": [
+       0.6379310344827587,
+       0.8017241379310345
+      ],
+      "n": 116,
+      "groups": 116
+     },
+     "answeredShare": {
+      "mean": 1,
+      "ci": [
+       1,
+       1
+      ],
+      "n": 116,
+      "groups": 116
+     },
+     "majorityBaseline": {
+      "mean": 0.5,
+      "ci": [
+       0.4051724137931034,
+       0.5862068965517241
+      ],
+      "n": 116,
+      "groups": 116
+     }
+    },
+    "fit": {
+     "labelled": 119,
+     "visionModel": {
+      "mean": 0.8151260504201681,
+      "ci": [
+       0.7394957983193278,
+       0.8823529411764706
+      ],
+      "n": 119,
+      "groups": 119
+     },
+     "answeredShare": {
+      "mean": 0.9915966386554622,
+      "ci": [
+       0.9747899159663865,
+       1
+      ],
+      "n": 119,
+      "groups": 119
+     },
+     "majorityBaseline": {
+      "mean": 0.6050420168067226,
+      "ci": [
+       0.5126050420168067,
+       0.6890756302521008
+      ],
+      "n": 119,
+      "groups": 119
+     }
+    },
+    "colour": {
+     "labelled": 116,
+     "pixels": {
+      "mean": 0.603448275862069,
+      "ci": [
+       0.5172413793103449,
+       0.6896551724137931
+      ],
+      "n": 116,
+      "groups": 116
+     },
+     "pixelsSameFamily": {
+      "mean": 0.6982758620689655,
+      "ci": [
+       0.6120689655172413,
+       0.7844827586206896
+      ],
+      "n": 116,
+      "groups": 116
+     },
+     "visionModel": {
+      "mean": 0.8275862068965517,
+      "ci": [
+       0.7586206896551724,
+       0.896551724137931
+      ],
+      "n": 116,
+      "groups": 116
+     },
+     "majorityBaseline": {
+      "mean": 0.2413793103448276,
+      "ci": [
+       0.16379310344827586,
+       0.3275862068965517
+      ],
+      "n": 116,
+      "groups": 116
+     }
+    }
+   }
+  },
+  "top": {
+   "photos": 125,
+   "answered": 125,
+   "type": {
+    "mean": 0.856,
+    "ci": [
+     0.792,
+     0.912
+    ],
+    "n": 125,
+    "groups": 125
+   },
+   "droppedPerPhoto": {
+    "mean": 0,
+    "ci": [
+     0,
+     0
+    ],
+    "n": 125,
+    "groups": 125
+   },
+   "attributes": {
+    "fabric": {
+     "labelled": 106,
+     "visionModel": {
+      "mean": 0.02830188679245283,
+      "ci": [
+       0,
+       0.0660377358490566
+      ],
+      "n": 106,
+      "groups": 106
+     },
+     "answeredShare": {
+      "mean": 0.10377358490566038,
+      "ci": [
+       0.04716981132075472,
+       0.16037735849056603
+      ],
+      "n": 106,
+      "groups": 106
+     },
+     "majorityBaseline": {
+      "mean": 0.16037735849056603,
+      "ci": [
+       0.09433962264150944,
+       0.2358490566037736
+      ],
+      "n": 106,
+      "groups": 106
+     }
+    },
+    "neck": {
+     "labelled": 81,
+     "visionModel": {
+      "mean": 0.5925925925925926,
+      "ci": [
+       0.48148148148148145,
+       0.7037037037037037
+      ],
+      "n": 81,
+      "groups": 81
+     },
+     "answeredShare": {
+      "mean": 0.9012345679012346,
+      "ci": [
+       0.8271604938271605,
+       0.9629629629629629
+      ],
+      "n": 81,
+      "groups": 81
+     },
+     "majorityBaseline": {
+      "mean": 0.3950617283950617,
+      "ci": [
+       0.2839506172839506,
+       0.5061728395061729
+      ],
+      "n": 81,
+      "groups": 81
+     }
+    },
+    "sleeve": {
+     "labelled": 89,
+     "visionModel": {
+      "mean": 0.7415730337078652,
+      "ci": [
+       0.651685393258427,
+       0.8314606741573034
+      ],
+      "n": 89,
+      "groups": 89
+     },
+     "answeredShare": {
+      "mean": 0.9438202247191011,
+      "ci": [
+       0.8876404494382022,
+       0.9887640449438202
+      ],
+      "n": 89,
+      "groups": 89
+     },
+     "majorityBaseline": {
+      "mean": 0.3258426966292135,
+      "ci": [
+       0.23595505617977527,
+       0.42696629213483145
+      ],
+      "n": 89,
+      "groups": 89
+     }
+    },
+    "pattern": {
+     "labelled": 119,
+     "visionModel": {
+      "mean": 0.5882352941176471,
+      "ci": [
+       0.5042016806722689,
+       0.6722689075630253
+      ],
+      "n": 119,
+      "groups": 119
+     },
+     "answeredShare": {
+      "mean": 0.957983193277311,
+      "ci": [
+       0.9159663865546218,
+       0.9915966386554622
+      ],
+      "n": 119,
+      "groups": 119
+     },
+     "majorityBaseline": {
+      "mean": 0.5126050420168067,
+      "ci": [
+       0.42016806722689076,
+       0.6050420168067226
+      ],
+      "n": 119,
+      "groups": 119
+     }
+    },
+    "fit": {
+     "labelled": 108,
+     "visionModel": {
+      "mean": 0.6018518518518519,
+      "ci": [
+       0.5092592592592593,
+       0.6944444444444444
+      ],
+      "n": 108,
+      "groups": 108
+     },
+     "answeredShare": {
+      "mean": 0.9351851851851852,
+      "ci": [
+       0.8888888888888888,
+       0.9814814814814815
+      ],
+      "n": 108,
+      "groups": 108
+     },
+     "majorityBaseline": {
+      "mean": 0.6481481481481481,
+      "ci": [
+       0.5555555555555556,
+       0.7407407407407407
+      ],
+      "n": 108,
+      "groups": 108
+     }
+    },
+    "colour": {
+     "labelled": 112,
+     "pixels": {
+      "mean": 0.5178571428571429,
+      "ci": [
+       0.42857142857142855,
+       0.6071428571428571
+      ],
+      "n": 112,
+      "groups": 112
+     },
+     "pixelsSameFamily": {
+      "mean": 0.6160714285714286,
+      "ci": [
+       0.5267857142857143,
+       0.7053571428571429
+      ],
+      "n": 112,
+      "groups": 112
+     },
+     "visionModel": {
+      "mean": 0.7142857142857143,
+      "ci": [
+       0.625,
+       0.7946428571428571
+      ],
+      "n": 112,
+      "groups": 112
+     },
+     "majorityBaseline": {
+      "mean": 0.15178571428571427,
+      "ci": [
+       0.08928571428571429,
+       0.22321428571428573
+      ],
+      "n": 112,
+      "groups": 112
+     }
+    }
+   }
+  },
+  "saree": {
+   "photos": 125,
+   "answered": 125,
+   "type": {
+    "mean": 1,
+    "ci": [
+     1,
+     1
+    ],
+    "n": 125,
+    "groups": 125
+   },
+   "droppedPerPhoto": {
+    "mean": 0,
+    "ci": [
+     0,
+     0
+    ],
+    "n": 125,
+    "groups": 125
+   },
+   "attributes": {
+    "fabric": {
+     "labelled": 125,
+     "visionModel": {
+      "mean": 0.328,
+      "ci": [
+       0.248,
+       0.408
+      ],
+      "n": 125,
+      "groups": 125
+     },
+     "answeredShare": {
+      "mean": 0.696,
+      "ci": [
+       0.616,
+       0.776
+      ],
+      "n": 125,
+      "groups": 125
+     },
+     "majorityBaseline": {
+      "mean": 0.36,
+      "ci": [
+       0.28,
+       0.448
+      ],
+      "n": 125,
+      "groups": 125
+     }
+    },
+    "neck": {
+     "labelled": 0,
+     "visionModel": null,
+     "answeredShare": null,
+     "majorityBaseline": null
+    },
+    "sleeve": {
+     "labelled": 0,
+     "visionModel": null,
+     "answeredShare": null,
+     "majorityBaseline": null
+    },
+    "pattern": {
+     "labelled": 124,
+     "visionModel": {
+      "mean": 0.7096774193548387,
+      "ci": [
+       0.6290322580645161,
+       0.782258064516129
+      ],
+      "n": 124,
+      "groups": 124
+     },
+     "answeredShare": {
+      "mean": 1,
+      "ci": [
+       1,
+       1
+      ],
+      "n": 124,
+      "groups": 124
+     },
+     "majorityBaseline": {
+      "mean": 0.5967741935483871,
+      "ci": [
+       0.5080645161290323,
+       0.6854838709677419
+      ],
+      "n": 124,
+      "groups": 124
+     }
+    },
+    "fit": {
+     "labelled": 0,
+     "visionModel": null,
+     "answeredShare": null,
+     "majorityBaseline": null
+    },
+    "colour": {
+     "labelled": 12,
+     "pixels": {
+      "mean": 0.3333333333333333,
+      "ci": [
+       0.08333333333333333,
+       0.5833333333333334
+      ],
+      "n": 12,
+      "groups": 12
+     },
+     "pixelsSameFamily": {
+      "mean": 0.3333333333333333,
+      "ci": [
+       0.08333333333333333,
+       0.5833333333333334
+      ],
+      "n": 12,
+      "groups": 12
+     },
+     "visionModel": {
+      "mean": 0.5833333333333334,
+      "ci": [
+       0.3333333333333333,
+       0.8333333333333334
+      ],
+      "n": 12,
+      "groups": 12
+     },
+     "majorityBaseline": {
+      "mean": 0,
+      "ci": [
+       0,
+       0
+      ],
+      "n": 12,
+      "groups": 12
+     }
+    }
+   }
+  }
+ },
+ "all": {
+  "photos": 375,
+  "answered": 375,
+  "type": {
+   "mean": 0.952,
+   "ci": [
+    0.928,
+    0.9733333333333334
+   ],
+   "n": 375,
+   "groups": 375
+  },
+  "droppedPerPhoto": {
+   "mean": 0,
+   "ci": [
+    0,
+    0
+   ],
+   "n": 375,
+   "groups": 375
+  },
+  "attributes": {
+   "fabric": {
+    "labelled": 352,
+    "visionModel": {
+     "mean": 0.13636363636363635,
+     "ci": [
+      0.10227272727272728,
+      0.17329545454545456
+     ],
+     "n": 352,
+     "groups": 352
+    },
+    "answeredShare": {
+     "mean": 0.29829545454545453,
+     "ci": [
+      0.2528409090909091,
+      0.3465909090909091
+     ],
+     "n": 352,
+     "groups": 352
+    },
+    "majorityBaseline": {
+     "mean": 0.38920454545454547,
+     "ci": [
+      0.3380681818181818,
+      0.4403409090909091
+     ],
+     "n": 352,
+     "groups": 352
+    }
+   },
+   "neck": {
+    "labelled": 184,
+    "visionModel": {
+     "mean": 0.7717391304347826,
+     "ci": [
+      0.7119565217391305,
+      0.8315217391304348
+     ],
+     "n": 184,
+     "groups": 184
+    },
+    "answeredShare": {
+     "mean": 0.9402173913043478,
+     "ci": [
+      0.9021739130434783,
+      0.9728260869565217
+     ],
+     "n": 184,
+     "groups": 184
+    },
+    "majorityBaseline": {
+     "mean": 0.6521739130434783,
+     "ci": [
+      0.5815217391304348,
+      0.717391304347826
+     ],
+     "n": 184,
+     "groups": 184
+    }
+   },
+   "sleeve": {
+    "labelled": 198,
+    "visionModel": {
+     "mean": 0.803030303030303,
+     "ci": [
+      0.7474747474747475,
+      0.8585858585858586
+     ],
+     "n": 198,
+     "groups": 198
+    },
+    "answeredShare": {
+     "mean": 0.9646464646464646,
+     "ci": [
+      0.9393939393939394,
+      0.98989898989899
+     ],
+     "n": 198,
+     "groups": 198
+    },
+    "majorityBaseline": {
+     "mean": 0.6212121212121212,
+     "ci": [
+      0.5505050505050505,
+      0.6868686868686869
+     ],
+     "n": 198,
+     "groups": 198
+    }
+   },
+   "pattern": {
+    "labelled": 359,
+    "visionModel": {
+     "mean": 0.6740947075208914,
+     "ci": [
+      0.6267409470752089,
+      0.7214484679665738
+     ],
+     "n": 359,
+     "groups": 359
+    },
+    "answeredShare": {
+     "mean": 0.9860724233983287,
+     "ci": [
+      0.9721448467966574,
+      0.9972144846796658
+     ],
+     "n": 359,
+     "groups": 359
+    },
+    "majorityBaseline": {
+     "mean": 0.5376044568245125,
+     "ci": [
+      0.48467966573816157,
+      0.5905292479108635
+     ],
+     "n": 359,
+     "groups": 359
+    }
+   },
+   "fit": {
+    "labelled": 227,
+    "visionModel": {
+     "mean": 0.7136563876651982,
+     "ci": [
+      0.6563876651982379,
+      0.7709251101321586
+     ],
+     "n": 227,
+     "groups": 227
+    },
+    "answeredShare": {
+     "mean": 0.9647577092511013,
+     "ci": [
+      0.9383259911894273,
+      0.986784140969163
+     ],
+     "n": 227,
+     "groups": 227
+    },
+    "majorityBaseline": {
+     "mean": 0.6255506607929515,
+     "ci": [
+      0.5638766519823789,
+      0.6872246696035242
+     ],
+     "n": 227,
+     "groups": 227
+    }
+   },
+   "colour": {
+    "labelled": 240,
+    "pixels": {
+     "mean": 0.55,
+     "ci": [
+      0.4875,
+      0.6125
+     ],
+     "n": 240,
+     "groups": 240
+    },
+    "pixelsSameFamily": {
+     "mean": 0.6416666666666667,
+     "ci": [
+      0.5791666666666667,
+      0.7
+     ],
+     "n": 240,
+     "groups": 240
+    },
+    "visionModel": {
+     "mean": 0.7625,
+     "ci": [
+      0.7083333333333334,
+      0.8166666666666667
+     ],
+     "n": 240,
+     "groups": 240
+    },
+    "majorityBaseline": {
+     "mean": 0.1875,
+     "ci": [
+      0.1375,
+      0.2375
+     ],
+     "n": 240,
+     "groups": 240
+    }
+   }
+  }
+ },
+ "downstream": {
+  "listings": 255,
+  "insideTruth": {
+   "mean": 0.1843137254901961,
+   "ci": [
+    0.13725490196078433,
+    0.23137254901960785
+   ],
+   "n": 255,
+   "groups": 255
+  },
+  "insidePhoto": {
+   "mean": 0.14901960784313725,
+   "ci": [
+    0.10588235294117647,
+    0.19215686274509805
+   ],
+   "n": 255,
+   "groups": 255
+  },
+  "apeTruth": {
+   "mean": 0.526860733726512,
+   "ci": [
+    0.47341424772821233,
+    0.5857267546090942
+   ],
+   "n": 255,
+   "groups": 255
+  },
+  "apePhoto": {
+   "mean": 0.5342342312648701,
+   "ci": [
+    0.4862160608089853,
+    0.5877654282415674
+   ],
+   "n": 255,
+   "groups": 255
+  },
+  "apePhotoMinusTruth": {
+   "mean": 0.007373497538358333,
+   "ci": [
+    -0.045399195735722105,
+    0.06421552881480348
+   ],
+   "n": 255,
+   "groups": 255
+  }
+ }
+}

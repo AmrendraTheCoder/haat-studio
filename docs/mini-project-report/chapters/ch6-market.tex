@@ -120,12 +120,12 @@ Choosing ``Round/crew'' or ``Zari/woven'' from a list is work a seller should no
 \section{The Listing Kit}
 \label{sec:kit}
 
-The report ends in things to paste. The \emph{listing kit} gives a marketplace title, four or five bullet points, a short description, an alt text for the try-on photograph, the size and care lines, the hashtags and the price with its 30\%-margin floor. The facts come from code: the price and floor, the sizes the seller types, common care for the fabric (to be checked against the garment's label) and the same hashtags the post maker uses. The words come from the text model, and a guard in code rejects any answer that quotes a rupee amount other than the seller's price, uses a number nobody gave, contains a word contradicting a known fabric, pattern or colour, or makes a promise the seller did not make (free delivery, ``limited stock'', ``handloom''). A rejected answer gets one retry with the reasons; then the kit is built from a template. The title follows how the best-selling quarter of the category's listings write theirs (which fields they name, in what order, and how long they are), measured on Amazon.in for T-shirts and tops and on Myntra for sarees and kurta sets; Meesho and Flipkart titles were not measured, and the kit says so. The post maker takes the kit's name and price, so the post and the listing agree.
+The report ends in things to paste. The \emph{listing kit} gives a marketplace title, four or five bullet points, a short description, an alt text for the try-on photograph, the size and care lines, the hashtags and the price with its 30\%-margin floor. The facts come from code: the price and floor, the sizes the seller types, common care for the fabric (to be checked against the garment's label) and the same hashtags the post maker uses. The words come from the text model, and a guard in code rejects any answer that quotes a rupee amount other than the seller's price, uses a number nobody gave, contains a word contradicting a known fabric, pattern or colour, or makes a promise the seller did not make (free delivery, ``limited stock'', ``handloom''). A rejected answer gets one retry with the reasons; then the kit is built from a template. The title follows how the best-selling quarter of the category's listings write theirs (which fields they name, in what order, and how long they are), measured on Amazon.in for T-shirts and tops and on Myntra for sarees and kurta sets; Meesho and Flipkart titles were not measured, and the kit says so. The post maker (Section~\ref{sec:postmaker}) takes the kit's name and price, so the post and the listing agree.
 
 \section{The Seller's Own Sales Log}
 \label{sec:sales-log}
 
-A market band is a statement about other sellers. To learn from the seller's own record, the report has a sales log: the date, the price listed at, whether it sold, how many pieces and where. The report shows the record against the band (below, inside, above) and states a comparison of sell-through inside and outside the band only when each side has at least five listings, labelled as the seller's own record rather than a test. There are no user accounts: the log is stored beside the report (in Vercel Blob on the website), anyone with the report's link can read it, and writing needs the studio passcode.
+A market band is a statement about other sellers. To learn from the seller's own record, the report has a sales log: the date, the price listed at, whether it sold, how many pieces and where. The report shows the record against the band (below, inside, above) and states a comparison of sell-through inside and outside the band only when each side has at least five listings, labelled as the seller's own record rather than a test. There are no user accounts: the log is stored beside the report (in Vercel Blob on the website), and both reading and writing it need the studio passcode. The passcode is shared, so this is not yet privacy between sellers.
 
 \section{Guardrails of the Content Side}
 
@@ -150,3 +150,54 @@ A single bestseller dominating the statistics & log-damped demand, a minimum of 
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\section{The Post Maker and the Carousel}
+\label{sec:postmaker}
+
+The post maker turns the try-on photograph into the image a seller posts. Its first version looked plain for two reasons, one a fault and one a design choice. The fault: the canvas asked for the Inter typeface, but the application no longer loaded it, so every post was drawn in the computer's default typeface. The design choice: there were three layouts, and all three were a photograph above a flat box of text. Both were corrected (Table~\ref{tab:postmaker}, Figure~\ref{fig:posttemplates}).
+
+\begin{table}[!htbp]
+\centering
+\caption{The post maker before and after the redesign.}
+\label{tab:postmaker}
+\small
+\begin{tabularx}{\linewidth}{@{}L{30mm}L{42mm}Y@{}}
+\toprule
+\textbf{Part} & \textbf{Before} & \textbf{After}\\
+\midrule
+Typefaces & the computer's default & Fraunces for headlines, Inter for prices, Noto Sans Devanagari for Hindi, loaded before drawing\\
+Layouts & 3 & 6: Classic, Sale, Magazine, Arch, Split, Duo\\
+Colour sets & 3 & 7, and the seller's own brand colour\\
+Discount & ``19\% off'' in small text & the percentage as the headline, the MRP struck through, the rupees saved\\
+Long text & could leave the frame & measured, then shrunk or wrapped\\
+Photograph & whole, on a blurred copy of itself & fills its frame; a switch keeps it whole\\
+Carousel & none & up to five slides, one \texttt{.zip} download\\
+Choosing a layout & a name and a hint & each layout drawn small with the seller's own photograph and words\\
+Sizes & 4:5, 1:1, 9:16 & the same three, each layout checked at each size\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{post-templates.png}
+\caption{Five of the six layouts at 4:5, drawn by the application's code from one try-on photograph and one set of seller's entries: Classic, Sale, Magazine, Arch and Split. The sixth, Duo, pins the seller's own garment photograph on the model photograph.}
+\label{fig:posttemplates}
+\end{figure}
+
+\paragraph{What was taken from shop posts} Posts of clothing shops and published sale layouts share three habits: the photograph fills its frame, the discount is the headline, and layers overlap. The layouts follow these habits. No shop's post, logo or photograph was copied.
+
+\paragraph{The carousel} One Instagram post can hold several images. The post maker builds up to five, in posting order (Figure~\ref{fig:postcarousel}): a cover in the chosen layout; a price slide with the MRP struck through, the price, the percentage and the rupees saved; a details slide of up to four lines, taken from the listing kit of Section~\ref{sec:kit} when the seller made one, since those lines have already passed its guard; the seller's own garment photograph; and three steps for the seller's way of taking orders. A slide with nothing true to say is left out: without detail lines there is no details slide, and without an MRP no discount is shown.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{post-carousel.png}
+\caption{Four slides of a carousel: cover, price, details and how to order. The garment slide, which shows the seller's own photograph, is omitted here.}
+\label{fig:postcarousel}
+\end{figure}
+
+\paragraph{Rules the post maker keeps} Every word on a post is drawn by canvas code in the browser, never by an image model, because image models misspell words and change prices. No text is placed across the garment. Every number is one the seller typed or arithmetic on it (\texttt{discountPct}, \texttt{savings}). The seller's brand colour replaces the accent colour, and the colour of text on it is chosen by contrast so that it stays readable. A line saying ``AI try-on photo'' is drawn on the photograph by default; the seller can switch it off.
+
+\paragraph{One product, three steps} The try-on photograph, the research report and the post used to be linked only by data in one browser. A product record on the server, stored under the photograph's key, now holds the linked report and the post draft, and the post maker and the report show a line with the three steps: photograph, listing, post. The Library still lists photographs rather than products.
+
+\paragraph{How the layouts were checked} Every layout was drawn at the three sizes on one sheet, with a short product name and a long one, with and without an MRP, in English and in Hindi, and with a hard case (a long Hindi name, a price of \rupee1,29,999 and a long shop name). Each fault seen was corrected: a photograph that hid part of the discount headline, a price that ran into the order button at 9:16, a two-line name that met the offer line, a shop name that left the frame. This is inspection by the authors, not a measurement. No seller has used the new post maker, it has not been tried on a telephone or on the deployed site, and nothing here shows that the new posts sell more. A test with five sellers is written (\texttt{docs/seller-test-kit.md}: three tasks, times, errors and a ten-statement usability score) and has not been run.

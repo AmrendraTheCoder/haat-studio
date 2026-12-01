@@ -138,7 +138,7 @@ const content = (sec, kick, title) => {
   const files = {
     ba: `${shots}/shot-beforeafter.png`, saved: `${shots}/shot-saved.png`, sheet: R("ml/data/pairs/pairs-sheet.jpg"), skirt: R("docs/btp-report/figures/skirt-on-separates.jpg"),
     uiReview: R("docs/btp-report/figures/ui/studio-review.png"), uiResult: R("docs/btp-report/figures/ui/studio-result.png"),
-    strips: FIG("lora_strips.jpg"), palettes: FIG("palettes.png"), outfit: FIG("outfit_fix.jpg"),
+    postTemplates: FIG("post-templates.png"), strips: FIG("lora_strips.jpg"), palettes: FIG("palettes.png"), outfit: FIG("outfit_fix.jpg"),
   };
   for (const f of Object.values(files)) if (fs.existsSync(f)) sizes[f] = await sharp(f).metadata();
   const lm = (D.lora && D.lora.metrics) || {};
@@ -727,17 +727,30 @@ const content = (sec, kick, title) => {
   source(s, "Code: src/lib/tryon/local-lora.ts (calls ml/scripts/sample.py with --lora and --scale 0.5), studio.ts. Report section 5.9.");
   s.addNotes("This is the integration the project promised. The seller picks Standard or Haat-tuned on the model step. Haat-tuned runs our LoRA adapter on the seller's own laptop through the same script the evaluation used, at the resolution it was tested at, in about a minute, without spending any free GPU quota. Everything else in the pipeline stays exactly the same.");
 
+  // the post maker, rebuilt after the report's first build
+  s = content("Where it stands", "The post maker, rebuilt", "Six layouts and a five-slide carousel, every word drawn by code");
+  {
+    const ih = img(s, files.postTemplates, MX, 1.8, CW, "Five post layouts drawn by the app from one try-on photo: Classic, Sale, Magazine, Arch and Split", 2.95);
+    const y0 = 1.8 + (ih || 2.95) + 0.25;
+    stat(s, "3 → 6", "layouts, and 3 → 7 colour sets, plus the seller's own logo and brand colour", MX, y0, 3.85, 1.35, C.accent1, 30);
+    stat(s, "5", "carousel slides in one tap: cover, price, details, garment, how to order", MX + 4.08, y0, 3.85, 1.35, C.accent2, 30);
+    stat(s, "0", "words drawn by an image model; every number is the seller's own", MX + 8.16, y0, CW - 8.16, 1.35, C.text1, 30);
+    text(s, [{ text: "Stated plainly: ", options: { bold: true } }, { text: "checked by our own inspection at three sizes, in English and Hindi. Not yet tested with sellers, on a phone or on the live site; no claim that the new posts sell more.", options: { color: C.text2 } }], { x: MX, y: y0 + 1.5, w: CW, h: 0.55, fontSize: 14 });
+  }
+  source(s, "Code: src/lib/posts/render.ts, spec.ts, zip.ts. Report section 6.12. Test plan: docs/seller-test-kit.md.");
+  s.addNotes("After the first report we rebuilt the post maker. The old posts looked basic for two reasons: a font that was not loading, and three layouts that were all a photo over a box. Now there are six layouts, the discount is the headline, and one tap makes a five-slide carousel. Every word is drawn by our code, never by an image model, and every number is the seller's own or arithmetic on it. We checked each layout at three sizes in two languages. No seller has tested it yet, so we do not claim it sells more.");
+
   // 26 done / pending / next
   s = content("Where it stands", "Summary", "Done and measured, still pending, and next");
   const cols = [["Done and measured", C.accent2, [`${V.MedTotal} s per photo; ${V.CacheMs} ms when saved`, `Training method rebuilt (${V.LossRatio}× proof)`, `${V.LoraLayers} adapters, ${V.StateRatio}× less training memory`, ...(F.ifLora ? [`LoRA: PSNR +${lm.psnr ? lm.psnr.diff.toFixed(2) : V.LcPsnrDiff} dB, pose drift ${V.LcPdRel}%`] : []), "Guardrails with ΔE2000 colour", "Haat-tuned AI inside the app", `${V.MkTotalClean} listings, engines in the app`, ...(D.bench ? [`Market engine beats a chatbot by ${Math.abs(D.bench.dApe[0]).toFixed(0)} pts on price`] : []), `${D.tests.app + D.tests.ml} tests passing`]],
     ["Pending", C.accent3, ["Full-resolution training on a CUDA GPU", "Cleaner pairs: drop multipacks and banners", "Human raters for the quality rubric", "More saree and lehenga photos"]],
-    ["Next", C.accent1, ["Host the tuned AI on a GPU Space", "Test the market tools with real sellers", "Regional demand from sellers' own sales logs", "An open licence and a public demo"]]];
+    ["Next", C.accent1, ["Host the tuned AI on a GPU Space", "Test the post maker and market tools with sellers", "Regional demand from sellers' own sales logs", "An open licence and a public demo"]]];
   cols.forEach(([hd, col, items], i) => {
     const x = MX + i * 4.08, w = 3.85;
     card(s, x, 1.85, w, 4.9);
     s.addShape(pres.ShapeType.ellipse, { x: x + 0.3, y: 2.12, w: 0.28, h: 0.28, fill: { color: col }, line: { color: col, width: 0 }, objectName: nm("Dot") });
     text(s, hd, { x: x + 0.7, y: 2.0, w: w - 0.9, h: 0.5, fontSize: 20, bold: true, color: col, fontFace: "Cambria" });
-    bullets(s, items, { x: x + 0.3, y: 2.7, w: w - 0.55, h: 3.95, fontSize: 15, paraSpaceAfter: 9 });
+    bullets(s, items, { x: x + 0.3, y: 2.7, w: w - 0.55, h: 3.95, fontSize: 14, paraSpaceAfter: 6 });
   });
   source(s, F.ifLora ? "Stated plainly: LoRA improved PSNR, SSIM, pose and denoising on unseen garments (laptop, half resolution); colour shows no clear change yet." : "Stated plainly: no improvement from fine-tuning is claimed yet.");
   s.addNotes("Close on the honest position: what is measured, what is pending and why (data and a GPU, not method), and what comes next.");

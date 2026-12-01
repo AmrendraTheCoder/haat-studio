@@ -35,7 +35,8 @@ export function upcomingMoments(today: Date, city = "", wear: ReturnType<typeof 
 const SYSTEM = `You are a practical marketing advisor for small Indian businesses that sell on Instagram.
 Answer ONLY with one JSON object matching the requested shape. No markdown, no commentary.
 Be specific to the seller's product, city, prices and audience. Prices are whole Indian rupees.
-You have no live internet access: describe tendencies you are confident about, never invent statistics, follower counts, brand names or exact figures.`;
+You have no live internet access: describe tendencies you are confident about, never invent statistics, follower counts, brand names or exact figures.
+Never tell the seller to claim something about the product that they did not tell you: no "100% cotton", "pure", "handmade", "handloom" or "organic" unless the seller used that word.`;
 
 const SHAPE = `{
   "summary": "3-4 sentences: the opportunity and the single most important next step",

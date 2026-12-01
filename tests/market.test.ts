@@ -2,7 +2,8 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { loadCatalogue, marketOptions } from "@/lib/market/catalogue";
+import { CATALOGUE_BLOB, forgetCatalogue, loadCatalogue, marketOptions } from "@/lib/market/catalogue";
+import { kitViolations } from "@/lib/market/kit";
 import { MIN_COMPARABLES, hashtags, marketPlan, priceRelevance, pricing, quantile, seo, type Catalogue, type CatalogueCategory } from "@/lib/market/engines";
 
 // A synthetic kurta-set catalogue: embroidered round-neck sets cost more than solid V-neck ones.
@@ -78,6 +79,31 @@ describe("market engines (port of analysis/market.py)", () => {
     const loaded = await loadCatalogue(file);
     expect(marketOptions(loaded)).toEqual([{ type: "kurta-set", label: "Kurta sets (test)", listings: 120, values: { neck: ["Round/crew", "V-neck"], sleeve: ["3/4 sleeve", "Short/half"], pattern: ["Embroidered", "Solid"], colour: ["Blue", "Pink"] } }]);
     expect(await loadCatalogue(path.join(dir, "missing.json"))).toBeNull();
+  });
+
+  it("with no file on disk, reads the catalogue from the Blob store and asks at most once in ten minutes", async () => {
+    const missing = path.join(mkdtempSync(path.join(tmpdir(), "mk-")), "missing.json");
+    let reads = 0;
+    let clock = 1_000_000;
+    const blob = { enabled: () => true, now: () => clock, read: async (p: string) => (reads++, p === CATALOGUE_BLOB ? Buffer.from(JSON.stringify(catalogue)) : null) };
+    forgetCatalogue();
+    expect((await loadCatalogue(missing, blob))?.categories["kurta-set"]?.label).toBe("Kurta sets (test)");
+    await loadCatalogue(missing, blob);
+    expect(reads).toBe(1);
+    clock += 11 * 60 * 1000;
+    await loadCatalogue(missing, blob);
+    expect(reads).toBe(2);
+
+    // A host that does not store in Blob never asks; a store without the file, or with a broken one, gives null.
+    forgetCatalogue();
+    expect(await loadCatalogue(missing, { ...blob, enabled: () => false })).toBeNull();
+    expect(reads).toBe(2);
+    expect(await loadCatalogue(missing, { enabled: () => true, read: async () => null })).toBeNull();
+    forgetCatalogue();
+    expect(await loadCatalogue(missing, { enabled: () => true, read: async () => Buffer.from("{not json") })).toBeNull();
+    forgetCatalogue();
+    expect(await loadCatalogue(missing, { enabled: () => true, read: async () => { throw new Error("network"); } })).toBeNull();
+    forgetCatalogue();
   });
 });
 
@@ -162,5 +188,22 @@ describe("comparables, confidence and what the data supports (Milestone 3)", () 
     expect(e.value).toBe("Embroidered");
     expect(e.vs.value).toBe("Solid");
     expect(e.medianPrice).toBeGreaterThan(e.vs.medianPrice);
+  });
+});
+
+describe("listing kit guard", () => {
+  const navyCat: CatalogueCategory = { ...cat, values: { ...values, colour: ["Blue", "Pink", "Navy", "Red"] } };
+  const plan = marketPlan({ ...catalogue, categories: { "kurta-set": navyCat } }, { ...facts, attributes: { ...facts.attributes, colour: "Navy" } })!;
+  const req = { price: 1499 };
+  const ok = { title: "Kadam Studio Navy Embroidered Kurta Set", bullets: ["Colour: Navy", "Pattern: Embroidered", "Neck: Round"], description: "A navy blue embroidered kurta set from Kadam Studio.", altText: "Model wearing a navy blue kurta set", shortName: "Navy Kurta Set" };
+
+  it("accepts 'navy blue' for a navy garment, and still rejects another colour", () => {
+    expect(kitViolations(ok, plan, navyCat, req, "Kadam Studio")).toEqual([]);
+    expect(kitViolations({ ...ok, description: "A pink embroidered kurta set from Kadam Studio." }, plan, navyCat, req, "Kadam Studio")).toEqual(["contradicts the product's attributes: pink"]);
+  });
+
+  it("rejects 'blue' when the garment is red, which has no blue shade", () => {
+    const red = marketPlan({ ...catalogue, categories: { "kurta-set": navyCat } }, { ...facts, attributes: { ...facts.attributes, colour: "Red" } })!;
+    expect(kitViolations(ok, red, navyCat, req, "Kadam Studio").join(" ")).toMatch(/contradicts/);
   });
 });

@@ -108,7 +108,7 @@ export function LibraryView({ results, featured }: { results: ResultMeta[]; feat
                 tabIndex={rovingTabIndex(view === v, i, true)}
                 onKeyDown={radioKeyDown}
                 onClick={() => setView(v)}
-                className={`inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-sm font-medium ${view === v ? "bg-paper-glow text-ink shadow-[var(--shadow-card)]" : "text-ink-2 hover:text-ink"}`}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-medium ${view === v ? "bg-paper-glow text-ink shadow-[var(--shadow-card)]" : "text-ink-2 hover:text-ink"}`}
               >
                 <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
                   {v === "grid" ? <path d="M3 3h6v6H3V3Zm8 0h6v6h-6V3ZM3 11h6v6H3v-6Zm8 0h6v6h-6v-6Z" /> : <path d="M3 5h14M3 10h14M3 15h14" strokeLinecap="round" />}

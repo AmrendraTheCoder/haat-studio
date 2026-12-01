@@ -54,3 +54,30 @@ describe("the sales log on disk", () => {
     expect(await readSales("../etc/passwd")).toEqual([]);
   });
 });
+
+describe("the product record on disk", () => {
+  beforeAll(() => {
+    vi.stubEnv("DATA_DIR", mkdtempSync(path.join(tmpdir(), "haat-product-")));
+    vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
+  });
+
+  it("links a report to one photo only, and keeps the rest of a patch", async () => {
+    const { photoForReport, readProduct, saveProduct } = await import("@/lib/product/store");
+    const a = "a".repeat(32);
+    const b = "b".repeat(32);
+    const report = "abcdef123456";
+    expect((await saveProduct(a, { researchId: report })).researchId).toBe(report);
+    expect(await photoForReport(report)).toBe(a);
+
+    // Another photo asks for the same report: not linked, and the report still points at the first photo.
+    const second = await saveProduct(b, { researchId: report });
+    expect(second.researchId).toBeUndefined();
+    expect(await photoForReport(report)).toBe(a);
+    expect((await readProduct(b))?.researchId).toBeUndefined();
+
+    // Its own report links, and saving the same link again changes nothing.
+    expect((await saveProduct(b, { researchId: "123456abcdef" })).researchId).toBe("123456abcdef");
+    expect((await saveProduct(a, { researchId: report })).researchId).toBe(report);
+    expect(await readProduct("not-a-key")).toBeNull();
+  });
+});

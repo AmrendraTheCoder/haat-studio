@@ -24,5 +24,10 @@ Redeploy after changing them.
   its `BLOB_READ_WRITE_TOKEN` makes saved photos, the GPU quota ledger and research reports live in the
   store, shared by every instance (`src/lib/blob.ts`). Without a store they fall back to `/tmp` and go
   missing between requests (broken images, "Photos made: 0"). This project's store is `haat-studio-data`.
+- **The listings catalogue is not in the deploy** (`data/` is ignored). Without it the site says "No listings
+  catalogue on this server" and the price band, listing title and listing kit are off. Put the compact
+  catalogue (numbers only: no titles, brands or photos) into the same store with `npm run market:upload`;
+  the site reads it from there and checks again every ten minutes. `npm run market:upload -- --remove`
+  takes it out. Run the upload again after the catalogue is rebuilt.
 - A running job lives in that instance's memory, so re-attaching from another tab may start fresh.
 - `/api/tryon` asks for 300 s (`maxDuration`), the most a Hobby project allows; a try-on takes about 32 s.

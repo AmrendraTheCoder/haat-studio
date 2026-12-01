@@ -19,13 +19,14 @@
     "icons": "node scripts/icons.ts",
     "engine:check": "tsx --env-file-if-exists=.env scripts/engine-check.ts",
     "eval": "tsx --env-file-if-exists=.env scripts/eval.ts",
-    "start:standalone": "cp -R public .next/standalone/ && cp -R .next/static .next/standalone/.next/ && DATA_DIR=\"${DATA_DIR:-$PWD/data}\" node --env-file-if-exists=.env .next/standalone/server.js",
+    "start:standalone": "cp -R public .next/standalone/ && cp -R .next/static .next/standalone/.next/ && DATA_DIR=\"${DATA_DIR:-$PWD/data}\" MARKET_FILE=\"${MARKET_FILE:-$PWD/data/market/catalogue.json}\" node --env-file-if-exists=.env .next/standalone/server.js",
     "llm:check": "tsx --env-file-if-exists=.env scripts/llm-check.ts",
     "market:bench": "tsx --env-file-if-exists=.env scripts/market-bench.ts",
     "market:photo-bench": "tsx --env-file-if-exists=.env scripts/photo-bench.ts",
     "market:price-bench": "tsx scripts/price-bench.ts",
     "market:kit-bench": "tsx --env-file-if-exists=.env scripts/kit-bench.ts",
-    "market:geo-bench": "tsx scripts/geo-bench.ts"
+    "market:geo-bench": "tsx scripts/geo-bench.ts",
+    "market:upload": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/market-upload.ts"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.0",

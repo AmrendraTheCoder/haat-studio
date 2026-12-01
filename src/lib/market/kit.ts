@@ -112,6 +112,16 @@ const answer = z.object({
 });
 type Answer = z.infer<typeof answer>;
 
+/** A shade and the plain colour words that describe it truthfully. Kept to shades with one obvious family. */
+export const SHADE_FAMILY: Record<string, string[]> = {
+  Navy: ["blue"],
+  Maroon: ["red"],
+  Olive: ["green"],
+  Lavender: ["purple"],
+  Mustard: ["yellow"],
+  Cream: ["white"],
+};
+
 /** Every reason an answer breaks the kit's rules; empty when it passes. */
 export function kitViolations(a: Answer, plan: MarketPlan, c: CatalogueCategory | undefined, r: KitRequest, shop: string): string[] {
   const texts = [a.title, ...a.bullets, a.description, a.altText, a.shortName];
@@ -123,7 +133,9 @@ export function kitViolations(a: Answer, plan: MarketPlan, c: CatalogueCategory 
   const invented = [...new Set(numbers(all).filter((n) => !given.has(n)))];
   if (invented.length) out.push(`uses numbers nobody gave: ${invented.join(", ")}`);
   if (c) {
-    const wrong = falseClaims(all, plan.attributes ?? {}, claimVocab(c.values));
+    // "Navy blue" is how people write Navy: the family word of the known shade is not a contradiction.
+    const family = new Set(SHADE_FAMILY[plan.attributes?.colour ?? ""] ?? []);
+    const wrong = falseClaims(all, plan.attributes ?? {}, claimVocab(c.values)).filter((w) => !family.has(w));
     if (wrong.length) out.push(`contradicts the product's attributes: ${wrong.join(", ")}`);
   }
   const promise = all.match(PROMISES);

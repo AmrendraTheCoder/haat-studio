@@ -151,7 +151,7 @@ function SamplePicker({ samples, selectedUrl, busy, onSample }: { samples: Sampl
               tabIndex={rovingTabIndex(tab === c, i, true)}
               onKeyDown={radioKeyDown}
               onClick={() => setTab(c)}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-sm font-medium ${tab === c ? "bg-paper-glow text-ink shadow-[var(--shadow-card)]" : "text-ink-2 hover:text-ink"}`}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-medium ${tab === c ? "bg-paper-glow text-ink shadow-[var(--shadow-card)]" : "text-ink-2 hover:text-ink"}`}
             >
               {c === "all" ? S.all : t.product.categories[c].title}
               <span className="text-xs text-ink-3 tabular-nums">{counts[c]}</span>
@@ -312,7 +312,7 @@ export function ModelStep({
                 tabIndex={rovingTabIndex(wearing === w, i, true)}
                 onKeyDown={radioKeyDown}
                 onClick={() => setWearing(w)}
-                className={`min-h-10 rounded-md px-3 text-sm font-medium transition-colors ${wearing === w ? "bg-paper-glow text-ink shadow-[var(--shadow-card)]" : "text-ink-2 hover:text-ink"}`}
+                className={`min-h-11 rounded-md px-3 text-sm font-medium transition-colors ${wearing === w ? "bg-paper-glow text-ink shadow-[var(--shadow-card)]" : "text-ink-2 hover:text-ink"}`}
               >
                 {w === "any" ? X.wearingAny : w === "separates" ? X.separates : X.onePiece}
               </button>
@@ -544,7 +544,7 @@ function Segmented<T extends string>({ label, id, value, options, onChange }: { 
             tabIndex={rovingTabIndex(value === o.value, i, true)}
             onKeyDown={radioKeyDown}
             onClick={() => onChange(o.value)}
-            className={`min-h-10 rounded-md px-3 text-sm font-medium transition-colors ${value === o.value ? "bg-paper-glow text-ink shadow-[var(--shadow-card)]" : "text-ink-2 hover:text-ink"}`}
+            className={`min-h-11 rounded-md px-3 text-sm font-medium transition-colors ${value === o.value ? "bg-paper-glow text-ink shadow-[var(--shadow-card)]" : "text-ink-2 hover:text-ink"}`}
           >
             {o.label}
           </button>

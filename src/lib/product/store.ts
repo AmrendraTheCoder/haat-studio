@@ -29,11 +29,20 @@ export async function readProduct(key: string): Promise<Product | null> {
   return PHOTO_KEY.test(key) ? read<Product>(key) : null;
 }
 
-/** Merges the patch into the product; a report link is also recorded the other way round. */
+/**
+ * Merges the patch into the product; a report link is also recorded the other way round.
+ * A report belongs to one photo: a link to a report that another photo already has is left out,
+ * so one product's listing kit never names another product.
+ */
 export async function saveProduct(key: string, patch: ProductPatch): Promise<Product> {
-  const next: Product = { ...((await readProduct(key)) ?? {}), ...patch, updated: new Date().toISOString() };
+  let p = patch;
+  if (patch.researchId) {
+    const owner = await photoForReport(patch.researchId);
+    if (owner && owner !== key) p = Object.fromEntries(Object.entries(patch).filter(([k]) => k !== "researchId")) as ProductPatch;
+  }
+  const next: Product = { ...((await readProduct(key)) ?? {}), ...p, updated: new Date().toISOString() };
   await write(key, next);
-  if (patch.researchId) await write(`report-${patch.researchId}`, { key });
+  if (p.researchId) await write(`report-${p.researchId}`, { key });
   return next;
 }
 

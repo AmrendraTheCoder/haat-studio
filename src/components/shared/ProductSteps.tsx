@@ -14,7 +14,7 @@ export function ProductSteps({ photoKey, researchId, done, active }: { photoKey:
   const S = t.productSteps;
   const href: Record<Step, string | null> = {
     photo: photoKey ? `/studio?r=${photoKey}` : "/studio",
-    listing: researchId ? `/research/${researchId}` : "/research",
+    listing: researchId ? `/research/${researchId}` : photoKey ? `/research?r=${photoKey}` : "/research",
     post: photoKey ? `/studio/post?r=${photoKey}` : null,
   };
   const steps: Step[] = ["photo", "listing", "post"];

@@ -121,13 +121,18 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
         }
         const id = p.researchId ?? local;
         if (id && !p.researchId)
+          // The last report made in this browser. The server links it only if it is not another photo's
+          // report; if it is, it still helps the caption, but its listing kit must not name this product.
           fetch(`/api/product/${result.key}`, { method: "PUT", headers: { "Content-Type": "application/json", ...passcodeHeaders() }, body: JSON.stringify({ researchId: id }) })
             .then((r) => (r.ok ? r.json() : null))
-            .then((saved: Product | null) => saved && setProduct(saved))
-            .catch(() => {});
-        loadResearch(id);
+            .then((saved: Product | null) => {
+              if (saved) setProduct(saved);
+              loadResearch(id, saved?.researchId === id);
+            })
+            .catch(() => loadResearch(id, false));
+        else loadResearch(id, true);
       });
-    function loadResearch(id: string | null | undefined) {
+    function loadResearch(id: string | null | undefined, own: boolean) {
       if (!id) return;
       fetch(`/api/research/${id}`)
         .then((r) => (r.ok ? r.json() : null))
@@ -135,7 +140,7 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
           setResearch(rep);
           if (rep?.answers.shopName) setFields((f) => (f.shopName ? f : { ...f, shopName: rep.answers.shopName }));
           // A listing kit's name and price fill empty fields, so the post and the listing agree.
-          if (rep?.kit) {
+          if (rep?.kit && own) {
             const lines = parseDetails(rep.kit.bullets.join("\n")).join("\n");
             setFields((f) => ({ ...f, product: f.product || rep.kit!.shortName.slice(0, 40), price: f.price || String(rep.kit!.price), details: f.details || lines }));
             setFromKit(Boolean(lines));
@@ -404,7 +409,7 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
       {TEST_ENGINES.has(result.engine) && (
         <p className="mb-4 rounded-xl border border-marigold/60 bg-marigold-wash px-4 py-3 text-sm">{T.testNote}</p>
       )}
-      <ProductSteps photoKey={result.key} researchId={product?.researchId ?? research?.id ?? null} done={{ photo: true, listing: Boolean(product?.researchId ?? research), post: Boolean(product?.post) }} active="post" />
+      <ProductSteps photoKey={result.key} researchId={product?.researchId ?? null} done={{ photo: true, listing: Boolean(product?.researchId), post: Boolean(product?.post) }} active="post" />
       <div className="mb-8 empty:hidden">
         <PasscodeField required={setup.passcodeRequired} />
       </div>
@@ -701,7 +706,7 @@ export function PostMaker({ result, setup }: { result: ResultMeta; setup: Setup 
               ) : (
                 <>
                   {T.noResearch}{" "}
-                  <Link className="underline" href="/research">
+                  <Link className="underline" href={`/research?r=${result.key}`}>
                     {T.runIt}
                   </Link>{" "}
                   {T.noResearchEnd}

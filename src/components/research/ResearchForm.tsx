@@ -107,7 +107,7 @@ export function ResearchForm({ setup, market = [] }: { setup: Setup; market?: Ma
     [X.rows.gender, form.gender ? Q.genders[form.gender] : X.none, 4],
     [X.rows.goal, form.goal ? Q.goals[form.goal] : X.none, 5],
     ...(market.length
-      ? ([[t.market.type, form.market.type ? [market.find((o) => o.type === form.market.type)?.label, ...MARKET_ATTRS.map((k) => form.market[k])].filter(Boolean).join(" · ") : t.market.none, 6]] as [string, string, number][])
+      ? ([[t.market.type, form.market.type ? [t.market.types[form.market.type], ...MARKET_ATTRS.map((k) => form.market[k])].filter(Boolean).join(" · ") : t.market.none, 6]] as [string, string, number][])
       : []),
   ];
 
@@ -137,6 +137,12 @@ export function ResearchForm({ setup, market = [] }: { setup: Setup; market?: Ma
         localStorage.setItem(RESEARCH_KEY, JSON.stringify(body.id));
       } catch {
         // The post maker just won't find it automatically.
+      }
+      // Opened from a photo's "Listing" step (/research?r=<photo key>): tie the report to that product now,
+      // so the report shows its photo and its post without a detour through the post maker.
+      const photoKey = new URLSearchParams(window.location.search).get("r");
+      if (photoKey && /^[0-9a-f]{32}$/.test(photoKey)) {
+        await fetch(`/api/product/${photoKey}`, { method: "PUT", headers: { "Content-Type": "application/json", ...passcodeHeaders() }, body: JSON.stringify({ researchId: body.id }) }).catch(() => undefined);
       }
       router.push(`/research/${body.id}`);
     } catch (err) {
@@ -237,7 +243,7 @@ export function ResearchForm({ setup, market = [] }: { setup: Setup; market?: Ma
                 </Pick>
                 {market.map((o) => (
                   <Pick key={o.type} on={form.market.type === o.type} onClick={() => set("market", { type: o.type })}>
-                    {o.label.replace(/ \(.*\)$/, "")}
+                    {t.market.types[o.type] ?? o.label.replace(/ \(.*\)$/, "")}
                   </Pick>
                 ))}
               </Choice>

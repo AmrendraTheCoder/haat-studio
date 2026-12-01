@@ -103,8 +103,8 @@ export function SalesLog({ reportId, band, floor }: { reportId: string; band: [n
           <button type="submit" className="btn-primary" disabled={busy || !form.price}>
             {S.add}
           </button>
-          <p role="status" aria-live="polite" className="mt-2 text-sm text-danger">
-            {error ? `${S.failed}: ${error}` : ""}
+          <p role="status" aria-live="polite" className={`mt-2 text-sm ${error ? "text-danger" : "text-ink-3"}`}>
+            {error ? `${S.failed}: ${error}` : !form.price ? S.needPrice : ""}
           </p>
         </div>
       </form>

@@ -412,7 +412,7 @@ const ago = (iso: string, t: Messages, locale: string) => {
   if (mins < 1) return t.recent.justNow;
   if (mins < 60) return t.recent.minutes(mins);
   const hours = Math.round(mins / 60);
-  return hours < 24 ? t.recent.hours(hours) : new Date(iso).toLocaleDateString(locale === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short" });
+  return hours < 24 ? t.recent.hours(hours) : new Date(iso).toLocaleDateString(locale === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 };
 
 export function RecentGrid({

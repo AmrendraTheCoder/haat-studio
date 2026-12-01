@@ -43,7 +43,9 @@ export function LibraryView({ results, featured }: { results: ResultMeta[]; feat
     const p = PRESETS.find((x) => x.id === r.personId);
     return p ? (t.model.presets[p.id]?.label ?? p.label) : L.ownModel;
   };
-  const when = (iso: string) => new Date(iso).toLocaleString(locale === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  // One fixed time zone: the server (UTC on Vercel) and the browser must write the same text, or React
+  // reports a mismatch on load. Sellers are in India.
+  const when = (iso: string) => new Date(iso).toLocaleString(locale === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
   return (
     <main className="app-page">

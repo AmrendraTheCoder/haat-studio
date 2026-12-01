@@ -46,6 +46,8 @@
   --font-display: Calibri, Carlito, "Noto Sans Devanagari Variable", "Segoe UI", system-ui, sans-serif;
   --font-sans: Calibri, Carlito, "Noto Sans Devanagari Variable", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  /* Landing headlines only (the post maker draws with the same face). No Devanagari: Hindi falls to Noto. */
+  --font-serif: "Fraunces Variable", "Noto Sans Devanagari Variable", Georgia, serif;
 
   /* Type scale: 11 (floor) · 12 · 14 · 16 · 20 · 24 · 32 · 40, plus one display size for the landing hero. */
   --text-2xs: 0.6875rem; /* smallest text in the app — never go below it */
@@ -68,6 +70,10 @@
   --text-4xl--line-height: 1.15;
   --text-display: clamp(2.5rem, 4.6vw, 3.75rem);
   --text-section: clamp(1.75rem, 2.8vw, 2.5rem);
+  /* Landing only: editorial sizes that scale with the screen. */
+  --text-hero: clamp(3rem, 8vw, 9.5rem);
+  --text-jumbo: clamp(2.4rem, 6.2vw, 6.5rem);
+  --text-numeral: clamp(3.5rem, 7vw, 7.5rem);
   /* Kept for older call sites. */
   --text-mega: var(--text-display);
   --text-giant: var(--text-section);
@@ -180,7 +186,82 @@ input,
   background-size: 18px 18px;
 }
 
+/* ── Landing page: editorial type and quiet motion ── */
+.t-hero {
+  font-family: var(--font-serif);
+  font-size: var(--text-hero);
+  font-weight: 560;
+  line-height: 0.9;
+  letter-spacing: -0.035em;
+  font-variation-settings: "opsz" 144;
+}
+.t-jumbo {
+  font-family: var(--font-serif);
+  font-size: var(--text-jumbo);
+  font-weight: 540;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+}
+.t-numeral {
+  font-family: var(--font-serif);
+  font-size: var(--text-numeral);
+  font-weight: 400;
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+  font-variant-numeric: lining-nums;
+}
+.t-serif { font-family: var(--font-serif); letter-spacing: -0.02em; }
+/* Devanagari is taller and wider than the Latin it replaces: smaller, looser, no tracking. */
+.t-hero:lang(hi) { font-size: clamp(2.6rem, 7.4vw, 7.5rem); line-height: 1.22; letter-spacing: 0; font-weight: 700; }
+.t-jumbo:lang(hi) { font-size: clamp(2rem, 4.8vw, 4.75rem); line-height: 1.28; letter-spacing: 0; font-weight: 700; }
+.t-serif:lang(hi) { letter-spacing: 0; }
+
+/* Italic accents are a Latin habit: a slanted Devanagari face looks broken, so Hindi stays upright. */
+.accent-italic { font-style: italic; }
+.accent-italic:lang(hi) { font-style: normal; }
+
+/* A headline line that slides up from behind its own baseline. */
+.line-mask { display: block; overflow: clip; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+.line-mask > span { display: block; animation: line-up 0.9s var(--ease-spring) both; }
+.line-mask:nth-child(2) > span { animation-delay: 90ms; }
+@keyframes line-up {
+  from { transform: translateY(105%); }
+  to { transform: none; }
+}
+
+/* The ticker band: two copies of the list, moved left by one copy's width, for ever. */
+.marquee { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+.marquee:hover { animation-play-state: paused; }
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+.spin-slow { animation: spin-slow 22s linear infinite; transform-origin: center; }
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+
+/* Sections ease in as they enter the screen, where the browser can tie an animation to scrolling.
+   Elsewhere they are simply there: no script, nothing hidden if it fails. */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 42%;
+  }
+  @keyframes reveal {
+    from { opacity: 0; transform: translateY(28px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+/* An underline that draws itself on hover. */
+.link-draw { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat; transition: background-size 0.35s var(--ease-spring); }
+.link-draw:hover, a:hover .link-draw { background-size: 100% 1.5px; }
+/* Hide a horizontal scroller's bar; it still scrolls by touch, wheel and keyboard. */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
+  .reveal, .marquee, .spin-slow, .line-mask > span { animation: none !important; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

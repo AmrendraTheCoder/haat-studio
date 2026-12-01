@@ -60,7 +60,7 @@ export default async function Landing() {
   const stepMedia = [
     <SampleThumb key="s" setup={setup} t={t} />,
     <div key="m" className="grid h-full grid-cols-3 gap-2 p-4">
-      {PRESETS.map((p) =>
+      {PRESETS.slice(0, 3).map((p) =>
         setup.presets.includes(p.id) ? (
           <img key={p.id} src={`/presets/${p.file}`} alt={presetLabel(p.id, p.label)} loading="lazy" decoding="async" className="size-full rounded-lg object-cover" />
         ) : (

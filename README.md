@@ -343,6 +343,7 @@ Locally, `./run.sh --prod` builds and starts the same standalone server that Doc
   NVIDIA's SegFormer licence (non-commercial research and evaluation only). This project
   is a college research demo. A commercial launch would need that dependency replaced
   or licensed.
+- Sixteen of the model photos (`public/presets/ai-*.jpg`) were made with an image model for this studio: they show no real person, are committed, and are labelled "AI-made model" wherever they are offered.
 - Preset model photos and sample garments come from FASHN's Space examples. `npm run
   setup` downloads them; this repo doesn't redistribute them.
 - The marketplace catalogue used for the market engines and for training pairs is not in

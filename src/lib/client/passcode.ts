@@ -10,6 +10,9 @@ export function readPasscode(): string {
   }
 }
 
+/** Sent on the window when the stored passcode changes, so every open passcode field shows the same thing. */
+export const PASSCODE_EVENT = "haat:passcode";
+
 export function savePasscode(value: string) {
   try {
     if (value) localStorage.setItem(KEY, value);
@@ -17,6 +20,7 @@ export function savePasscode(value: string) {
   } catch {
     // Not persisted; the user re-enters it next visit.
   }
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(PASSCODE_EVENT));
 }
 
 /** Headers for any request that creates something. Empty when no passcode is stored. */

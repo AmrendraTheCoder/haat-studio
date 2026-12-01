@@ -6,6 +6,7 @@ import { HelpContent } from "@/components/shared/HelpTip";
 import { TEST_ENGINES } from "@/lib/engines";
 import { LanguageToggle, useI18n } from "@/lib/i18n/client";
 import type { Setup } from "@/lib/site";
+import { SettingsPanel } from "./SettingsPanel";
 import { HaatWord } from "./site";
 
 export type ShellSection = "studio" | "post" | "research" | "library" | "help";
@@ -15,7 +16,8 @@ const icon = (d: string) => (
     <path d={d} />
   </svg>
 );
-const ICONS: Record<ShellSection | "design" | "home", ReactNode> = {
+const ICONS: Record<ShellSection | "design" | "home" | "settings", ReactNode> = {
+  settings: icon("M4 6h9m4 0h3M4 12h3m4 0h9M4 18h11m4 0h1M15 4v4M9 10v4M17 16v4"),
   studio: icon("M8.5 4 4 6.5l1.5 4L7 10v10h10V10l1.5.5 1.5-4L15.5 4c-.7 1.4-2 2.2-3.5 2.2S9.2 5.4 8.5 4Z"),
   post: icon("M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5Zm0 10h16M8 18h5"),
   research: icon("M4 20V10m6 10V4m6 16v-7m4 7H3"),
@@ -53,11 +55,16 @@ export function AppShell({
   const { t } = useI18n();
   const [menu, setMenu] = useState(false);
   const [help, setHelp] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const openSettings = () => {
+    setMenu(false);
+    setSettings(true);
+  };
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-paper-glow lg:flex print:hidden" data-testid="sidebar">
-        <SideNav active={active} />
+        <SideNav active={active} onSettings={openSettings} />
       </aside>
 
       <div className="min-w-0">
@@ -97,6 +104,10 @@ export function AppShell({
             </nav>
             <div className="ml-auto flex items-center gap-2">
               <StatusChip setup={setup} className="hidden sm:inline-flex" />
+              <button type="button" onClick={openSettings} className="btn-ghost !gap-1.5 !px-3 shadow-none" aria-haspopup="dialog" aria-label={t.settings.title} data-testid="open-settings">
+                {ICONS.settings}
+                <span className="hidden md:inline">{t.settings.title}</span>
+              </button>
               <button type="button" onClick={() => setHelp(true)} className="btn-ghost !gap-1.5 !px-3 shadow-none" aria-haspopup="dialog">
                 {ICONS.help}
                 <span className="hidden sm:inline">{t.shell.help}</span>
@@ -113,7 +124,12 @@ export function AppShell({
 
       {menu && (
         <Drawer side="left" label={t.shell.navLabel} closeLabel={t.shell.closeMenu} onClose={() => setMenu(false)}>
-          <SideNav active={active} />
+          <SideNav active={active} onSettings={openSettings} />
+        </Drawer>
+      )}
+      {settings && (
+        <Drawer side="right" label={t.settings.title} closeLabel={t.help.close} onClose={() => setSettings(false)} title={t.settings.title}>
+          <SettingsPanel passcodeRequired={setup.passcodeRequired} />
         </Drawer>
       )}
       {help && (
@@ -133,7 +149,7 @@ export function AppShell({
   );
 }
 
-function SideNav({ active }: { active: ShellSection }) {
+function SideNav({ active, onSettings }: { active: ShellSection; onSettings: () => void }) {
   const { t } = useI18n();
   // Active: tinted row plus a brand bar on the left edge, as in Polaris and Workspace.
   const item = (on: boolean) =>
@@ -163,6 +179,12 @@ function SideNav({ active }: { active: ShellSection }) {
         </ul>
         <p className="mt-7 px-3 text-2xs font-semibold tracking-[0.08em] text-ink-3 uppercase">{t.shell.groups.resources}</p>
         <ul className="mt-2 space-y-0.5">
+          <li>
+            <button type="button" onClick={onSettings} aria-haspopup="dialog" className={item(false)}>
+              {ICONS.settings}
+              {t.settings.title}
+            </button>
+          </li>
           <li>
             <Link href="/help" aria-current={active === "help" ? "page" : undefined} className={item(active === "help")}>
               {ICONS.help}
@@ -239,7 +261,7 @@ function Drawer({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") return onClose();
       if (e.key !== "Tab" || !panel.current) return;
-      const items = [...panel.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), [tabindex]:not([tabindex='-1'])")];
+      const items = [...panel.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex='-1'])")];
       if (items.length === 0) return;
       const [first, last] = [items[0], items[items.length - 1]];
       if (e.shiftKey && document.activeElement === first) {

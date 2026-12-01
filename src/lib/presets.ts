@@ -14,7 +14,10 @@ export interface Preset {
   label: string;
   /** Under public/presets/. */
   file: string;
-  sourceUrl: string;
+  /** Where `npm run setup` downloads it from. Absent for the studio's own AI-made models, which are committed. */
+  sourceUrl?: string;
+  /** Made by an image model for this studio: no real person. Said wherever the model is shown. */
+  ai?: boolean;
   /** What this pose is good and bad for — shown when choosing. */
   note: string;
   /**
@@ -34,6 +37,28 @@ export const PRESETS: Preset[] = [
   { id: "standing-men", label: "Standing · men's", file: "standing-men.jpg", sourceUrl: `${FASHN_EXAMPLES}/person2.png`, note: "Full body, arms clear of the torso. Tops and bottoms.", wearing: "separates", suits: ["tops", "bottoms"], gender: "men" },
   { id: "standing-women", label: "Standing · women's", file: "standing-women.jpg", sourceUrl: `${FASHN_EXAMPLES}/person6.png`, note: "Wearing a dress: best for dresses. A top or bottom on her has to cover part of the dress, so the AI invents the rest.", wearing: "one-piece", suits: ["one-pieces"], gender: "women" },
   { id: "casual-women", label: "Casual · women's", file: "casual-women.jpg", sourceUrl: `${FASHN_EXAMPLES}/person5.png`, note: "Tee and shorts: good for bottoms. The phone may hide part of a top.", wearing: "separates", suits: ["bottoms", "tops"], gender: "women" },
+  { id: "seated-men", label: "Seated · men's", file: "seated-men.jpg", sourceUrl: `${FASHN_EXAMPLES}/person0.png`, note: "Sitting, in a white tee and trousers. Good for tops; the pose hides part of a bottom.", wearing: "separates", suits: ["tops"], gender: "men" },
+  { id: "mirror-jacket-women", label: "Mirror · women's, jacket over a dress", file: "mirror-jacket-women.jpg", sourceUrl: `${FASHN_EXAMPLES}/person1.png`, note: "A denim jacket over a black dress. Best for dresses; the jacket may stay on.", wearing: "one-piece", suits: ["one-pieces"], gender: "women" },
+  { id: "mirror-shorts-women", label: "Mirror · women's, tee and shorts", file: "mirror-shorts-women.jpg", sourceUrl: `${FASHN_EXAMPLES}/person3.png`, note: "Tee and shorts in a mirror: tops and bottoms. The phone may hide part of a top.", wearing: "separates", suits: ["tops", "bottoms"], gender: "women" },
+  { id: "mirror-dress-women", label: "Mirror · women's, black dress", file: "mirror-dress-women.jpg", sourceUrl: `${FASHN_EXAMPLES}/person4.png`, note: "A short black dress in a mirror: best for dresses.", wearing: "one-piece", suits: ["one-pieces"], gender: "women" },
+  // The studio's own models: made with an image model (no real person, so no one's likeness is used) and
+  // committed under public/presets/ai-*.jpg. Plain backdrop, front-on, arms clear: the pose try-on handles best.
+  { id: "ai-w-tee-jeans", label: "Woman · tee and jeans", file: "ai-w-tee-jeans.jpg", ai: true, note: "AI-made model, not a real person. Standing front-on, arms clear of the body: tops and bottoms.", wearing: "separates", suits: ["tops", "bottoms"], gender: "women" },
+  { id: "ai-w-shirt-trousers", label: "Woman · shirt and trousers", file: "ai-w-shirt-trousers.jpg", ai: true, note: "AI-made model, not a real person. Standing front-on, arms clear of the body: tops and bottoms.", wearing: "separates", suits: ["tops", "bottoms"], gender: "women" },
+  { id: "ai-w-plus-tee", label: "Woman, plus size · tee and jeans", file: "ai-w-plus-tee.jpg", ai: true, note: "AI-made model, not a real person. Standing front-on, arms clear of the body: tops and bottoms.", wearing: "separates", suits: ["tops", "bottoms"], gender: "women" },
+  { id: "ai-w-40s-top", label: "Woman, 40s · top and trousers", file: "ai-w-40s-top.jpg", ai: true, note: "AI-made model, not a real person. Standing front-on, arms clear of the body: tops and bottoms.", wearing: "separates", suits: ["tops", "bottoms"], gender: "women" },
+  { id: "ai-w-dusky-tee", label: "Woman · tee and olive trousers", file: "ai-w-dusky-tee.jpg", ai: true, note: "AI-made model, not a real person. Standing front-on, arms clear of the body: tops and bottoms.", wearing: "separates", suits: ["tops", "bottoms"], gender: "women" },
+  { id: "ai-w-tall-tank", label: "Woman, tall · sleeveless top and jeans", file: "ai-w-tall-tank.jpg", ai: true, note: "AI-made model, not a real person. Standing front-on, arms clear of the body: tops and bottoms.", wearing: "separates", suits: ["tops", "bottoms"], gender: "women" },
+  { id: "ai-w-petite-tee", label: "Woman, petite · tee and black jeans", file: "ai-w-petite-tee.jpg", ai: true, note: "AI-made model, not a real person. Standing front-on, arms clear of the body: tops and bottoms.", wearing: "separates", suits: ["tops", "bottoms"], gender: "women" },
+  { id: "ai-w-50s-shirt", label: "Woman, 50s · shirt and trousers", file: "ai-w-50s-shirt.jpg", ai: true, note: "AI-made model, not a real person. Standing front-on, arms clear of the body: tops and bottoms.", wearing: "separates", suits: ["tops", "bottoms"], gender: "women" },
+  { id: "ai-m-tee-jeans", label: "Man · tee and jeans", file: "ai-m-tee-jeans.jpg", ai: true, note: "AI-made model, not a real person. Standing front-on, arms clear of the body: tops and bottoms.", wearing: "separates", suits: ["tops", "bottoms"], gender: "men" },
+  { id: "ai-m-shirt-chinos", label: "Man · shirt and chinos", file: "ai-m-shirt-chinos.jpg", ai: true, note: "AI-made model, not a real person. Standing front-on, arms clear of the body: tops and bottoms.", wearing: "separates", suits: ["tops", "bottoms"], gender: "men" },
+  { id: "ai-m-plus-tee", label: "Man, plus size · tee and trousers", file: "ai-m-plus-tee.jpg", ai: true, note: "AI-made model, not a real person. Standing front-on, arms clear of the body: tops and bottoms.", wearing: "separates", suits: ["tops", "bottoms"], gender: "men" },
+  { id: "ai-m-40s-polo", label: "Man, 40s · polo and jeans", file: "ai-m-40s-polo.jpg", ai: true, note: "AI-made model, not a real person. Standing front-on, arms clear of the body: tops and bottoms.", wearing: "separates", suits: ["tops", "bottoms"], gender: "men" },
+  { id: "ai-m-young-tee", label: "Man, young · tee and khakis", file: "ai-m-young-tee.jpg", ai: true, note: "AI-made model, not a real person. Standing front-on, arms clear of the body: tops and bottoms.", wearing: "separates", suits: ["tops", "bottoms"], gender: "men" },
+  { id: "ai-w-dress-plain", label: "Woman · navy dress", file: "ai-w-dress-plain.jpg", ai: true, note: "AI-made model, not a real person. Wearing a dress: best for dresses.", wearing: "one-piece", suits: ["one-pieces"], gender: "women" },
+  { id: "ai-w-dress-maxi", label: "Woman · long maroon dress", file: "ai-w-dress-maxi.jpg", ai: true, note: "AI-made model, not a real person. Wearing a dress: best for dresses.", wearing: "one-piece", suits: ["one-pieces"], gender: "women" },
+  { id: "ai-w-kurta-dress", label: "Woman · white kurta dress", file: "ai-w-kurta-dress.jpg", ai: true, note: "AI-made model, not a real person. Wearing a dress: best for dresses.", wearing: "one-piece", suits: ["one-pieces"], gender: "women" },
 ];
 
 export interface SampleGarment {

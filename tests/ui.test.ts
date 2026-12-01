@@ -99,12 +99,16 @@ describe("model filters and fit", () => {
   });
 
   it("filters by gender", () => {
-    expect(ids(filterPresets(PRESETS, { ...all, gender: "men" }))).toEqual(["standing-men"]);
+    const men = filterPresets(PRESETS, { ...all, gender: "men" });
+    expect(ids(men)).toContain("standing-men");
+    expect(men.every((p) => p.gender === "men")).toBe(true);
     expect(filterPresets(PRESETS, { ...all, gender: "women" }).every((p) => p.gender === "women")).toBe(true);
   });
 
   it("filters by what the model wears", () => {
-    expect(ids(filterPresets(PRESETS, { ...all, wearing: "one-piece" }))).toEqual(["standing-women"]);
+    const dresses = filterPresets(PRESETS, { ...all, wearing: "one-piece" });
+    expect(ids(dresses)).toContain("standing-women");
+    expect(dresses.every((p) => p.wearing === "one-piece")).toBe(true);
     expect(filterPresets(PRESETS, { ...all, wearing: "separates" }).every((p) => p.wearing === "separates")).toBe(true);
   });
 
@@ -113,8 +117,27 @@ describe("model filters and fit", () => {
   });
 
   it("combines filters", () => {
-    expect(ids(filterPresets(PRESETS, { gender: "women", wearing: "separates", suits: "bottoms" }))).toEqual(["casual-women"]);
+    const both = filterPresets(PRESETS, { gender: "women", wearing: "separates", suits: "bottoms" });
+    expect(ids(both)).toContain("casual-women");
+    expect(both.every((p) => p.gender === "women" && p.wearing === "separates" && p.suits.includes("bottoms"))).toBe(true);
     expect(filterPresets(PRESETS, { gender: "men", wearing: "one-piece", suits: null })).toEqual([]);
+  });
+
+  it("lists each model once, says which are AI-made, and names every one in both languages", () => {
+    expect(new Set(ids(PRESETS)).size).toBe(PRESETS.length);
+    expect(new Set(PRESETS.map((p) => p.file)).size).toBe(PRESETS.length);
+    for (const p of PRESETS) {
+      // An AI-made model is committed (no download) and says so; any other has a source to download from.
+      expect(Boolean(p.ai)).toBe(!p.sourceUrl);
+      if (p.ai) expect(p.note).toMatch(/AI-made model, not a real person/);
+      for (const locale of ["en", "hi"] as const) {
+        const m = messages[locale].model.presets[p.id];
+        expect(m?.label, `${p.id} label in ${locale}`).toBeTruthy();
+        expect(m?.note, `${p.id} note in ${locale}`).toBeTruthy();
+      }
+    }
+    // A dress model must never be offered for a bottom: there is nothing separate to replace.
+    expect(PRESETS.filter((p) => p.wearing === "one-piece").every((p) => !p.suits.includes("bottoms") && !p.suits.includes("tops"))).toBe(true);
   });
 
   it("never rates an own photo or an unknown garment type", () => {

@@ -40,6 +40,13 @@ const marketAnswer = (m: Form["market"]) => {
   return { type: m.type, ...attrs };
 };
 
+/** A made-up shop for a first try. The product type and details are added only where the catalogue has them. */
+const SAMPLE: Form = {
+  shopName: "Kadam Studio", product: "Cotton kurta sets", category: "ethnic-women", city: "Jaipur", channels: ["instagram", "whatsapp"],
+  priceMin: "899", priceMax: "1799", costPerPiece: "700", ages: ["25-34"], gender: "women", goal: "higher-prices", market: { type: "" },
+};
+const SAMPLE_MARKET: { type: MarketType } & Partial<Record<MarketAttr, string>> = { type: "kurta-set", pattern: "Embroidered", neck: "Round/crew", sleeve: "3/4 sleeve", colour: "Blue" };
+
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 const digits = (v: string) => v.replace(/[^\d]/g, "");
 
@@ -93,6 +100,16 @@ export function ResearchForm({ setup, market = [] }: { setup: Setup; market?: Ma
     setForm((f) => ({ ...f, [k]: v }));
     setReviewing(false);
   };
+  const [sampled, setSampled] = useState(false);
+  function fillSample() {
+    const offered = market.find((o) => o.type === SAMPLE_MARKET.type);
+    // Only details this server's catalogue really lists; an unknown value would be refused later.
+    const details = offered ? Object.fromEntries(Object.entries(SAMPLE_MARKET).filter(([k, v]) => k === "type" || offered.values[k as MarketAttr]?.includes(v as string))) : null;
+    setForm({ ...SAMPLE, market: (details as Form["market"] | null) ?? { type: "" } });
+    setReviewing(false);
+    setShowErrors(false);
+    setSampled(true);
+  }
   const X = t.researchX;
   const rupees = (v: string) => (v ? `₹${Number(v).toLocaleString("en-IN")}` : X.none);
   const reviewRows: [string, string, number][] = [
@@ -162,6 +179,15 @@ export function ResearchForm({ setup, market = [] }: { setup: Setup; market?: Ma
           </p>
         )}
         <PasscodeField required={setup.passcodeRequired} />
+      </div>
+
+      <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-paper-glow px-4 py-3">
+        <button type="button" className="btn-ghost" onClick={fillSample} data-testid="fill-sample">
+          {Q.sampleFill}
+        </button>
+        <p role="status" aria-live="polite" className="min-w-0 flex-1 text-sm text-ink-2">
+          {sampled ? Q.sampleDone : Q.sampleHint}
+        </p>
       </div>
 
       <div className="mt-8 grid items-start gap-5 xl:grid-cols-2">

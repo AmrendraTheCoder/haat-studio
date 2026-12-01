@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { readPasscode, savePasscode } from "@/lib/client/passcode";
+import { PASSCODE_EVENT, readPasscode, savePasscode } from "@/lib/client/passcode";
 import { useI18n } from "@/lib/i18n/client";
 
 /**
@@ -14,10 +14,15 @@ export function PasscodeField({ required }: { required: boolean }) {
   const [saved, setSaved] = useState(false);
   // Browser storage only exists after hydration; reading it during render would mismatch the server HTML.
   useEffect(() => {
-    const stored = readPasscode();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from browser storage
-    setValue(stored);
-    setSaved(Boolean(stored));
+    // Also when Settings (or another passcode field on the page) saves or removes it.
+    const sync = () => {
+      const stored = readPasscode();
+      setValue(stored);
+      setSaved(Boolean(stored));
+    };
+    sync();
+    window.addEventListener(PASSCODE_EVENT, sync);
+    return () => window.removeEventListener(PASSCODE_EVENT, sync);
   }, []);
   if (!required) return null;
   return (

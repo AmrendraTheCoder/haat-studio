@@ -43,7 +43,9 @@ next-env.d.ts
 
 # haat-studio: generated results, downloaded example photos, eval output
 /data/
-/public/presets/
+/public/presets/*
+# ...except the studio's own AI-made models, which have nowhere to be downloaded from
+!/public/presets/ai-*.jpg
 /public/samples/
 /eval/reports/
 

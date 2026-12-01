@@ -29,7 +29,8 @@ async function fetchTo(url: string, dest: string) {
 }
 
 const jobs = [
-  ...PRESETS.map((p) => ({ name: `model  ${p.id}`, url: p.sourceUrl, dest: path.join(pub, "presets", p.file) })),
+  // The studio's own AI-made models have no source: they are committed, not downloaded.
+  ...PRESETS.flatMap((p) => (p.sourceUrl ? [{ name: `model  ${p.id}`, url: p.sourceUrl, dest: path.join(pub, "presets", p.file) }] : [])),
   ...ALL_SAMPLES.map((s) => ({ name: `sample ${s.id}`, url: s.sourceUrl, dest: path.join(pub, "samples", s.file) })),
 ];
 

@@ -68,6 +68,9 @@ Every step can safely run again. Options:
 ```bash
 ./run.sh --no-checks     # skip step 5 for a faster start
 ./run.sh --prod          # production build + standalone server instead of dev
+./run.sh --check         # install and verify only, start nothing
+./run.sh --clean         # delete build output and caches (never data, keys, retail or ml)
+./run.sh --zip           # clean copy of the committed code as ../haat-studio-<date>.zip
 PORT=3300 ./run.sh       # use another port (3000 is often taken)
 ./run.sh --help
 ```

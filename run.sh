@@ -4,9 +4,14 @@
 #   ./run.sh              install → .env → photos → checks → start the dev server
 #   ./run.sh --no-checks  same, but skip tests / typecheck / lint
 #   ./run.sh --prod       build and start the production server instead of dev
+#   ./run.sh --check      install and verify only; do not start a server
+#   ./run.sh --clean      delete build output and caches (they are rebuilt when needed), then stop
+#   ./run.sh --zip        write a clean copy of the code to ../haat-studio-<date>.zip, then stop
 #   PORT=3100 ./run.sh    choose the port (default 3100; 3000 is often taken)
 #
 # Safe to run again: every step skips work that is already done.
+# --clean never touches .env, data/, retail/, ml/ or node_modules. --zip packs only files that are
+# committed to git, so keys, photos and the retail catalogue are never in the archive.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -18,7 +23,10 @@ for arg in "$@"; do
   case "$arg" in
     --no-checks) CHECKS=0 ;;
     --prod) MODE=prod ;;
-    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+    --check) MODE=check ;;
+    --clean) MODE=clean ;;
+    --zip) MODE=zip ;;
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     *) echo "Unknown option: $arg (try --help)"; exit 1 ;;
   esac
 done
@@ -27,6 +35,33 @@ step() { printf '\n\033[1;35m▸ %s\033[0m\n' "$1"; }
 ok()   { printf '  \033[32m✓\033[0m %s\n' "$1"; }
 warn() { printf '  \033[33m!\033[0m %s\n' "$1"; }
 fail() { printf '  \033[31m✗\033[0m %s\n' "$1"; exit 1; }
+
+# ── Housekeeping modes: no install, no server ─────────────────────────────────
+if [ "$MODE" = clean ]; then
+  step "Cleaning build output and caches"
+  # Only things a later run rebuilds by itself. The app's data, keys and photos are not listed here.
+  before="$(du -sk . 2>/dev/null | cut -f1)"
+  for target in .next tsconfig.tsbuildinfo .pytest_cache coverage; do
+    if [ -e "$target" ]; then rm -rf "$target"; ok "removed $target"; fi
+  done
+  find . -name .DS_Store -not -path './node_modules/*' -not -path './retail/*' -not -path './ml/*' -delete 2>/dev/null || true
+  after="$(du -sk . 2>/dev/null | cut -f1)"
+  ok "freed about $(( (before - after) / 1024 )) MB"
+  warn "not touched: node_modules, data/, retail/, ml/ and .env. Remove those yourself if you mean to."
+  exit 0
+fi
+
+if [ "$MODE" = zip ]; then
+  step "Packing the committed code"
+  command -v git >/dev/null || fail "git is not installed."
+  git rev-parse --is-inside-work-tree >/dev/null 2>&1 || fail "this folder is not a git checkout."
+  OUT="$(cd .. && pwd)/haat-studio-$(date +%Y-%m-%d).zip"
+  if [ -n "$(git status --porcelain)" ]; then warn "there are uncommitted changes; they are NOT in the archive"; fi
+  git archive --format=zip --prefix=haat-studio/ -o "$OUT" HEAD
+  ok "wrote $OUT ($(du -h "$OUT" | cut -f1), commit $(git rev-parse --short HEAD))"
+  ok "no .env, no data/, no retail/, no model weights: only what is in the repository"
+  exit 0
+fi
 
 # ── 1. Prerequisites ──────────────────────────────────────────────────────────
 step "1/6  Checking Node.js and npm"
@@ -65,6 +100,13 @@ else
   warn "no GEMINI_API_KEY / GROQ_API_KEY — captions and research use templates"
 fi
 
+# Market data: without the compact catalogue the research report has no price band or listing kit.
+if [ -f data/market/catalogue.json ]; then
+  ok "listings catalogue found (price band, listing title and listing kit are on)"
+else
+  warn "no data/market/catalogue.json: research works, but without the real-listings comparison"
+fi
+
 # ── 4. Example photos ─────────────────────────────────────────────────────────
 step "4/6  Downloading preset models and sample garments (npm run setup)"
 # Not committed to git (licensing); fetched from FASHN's public examples. Already-downloaded files are kept.
@@ -86,6 +128,12 @@ else
 fi
 
 # ── 6. Run ────────────────────────────────────────────────────────────────────
+if [ "$MODE" = check ]; then
+  step "6/6  Not starting a server (--check)"
+  ok "everything above passed. Start with ./run.sh --no-checks"
+  exit 0
+fi
+
 if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
   fail "port $PORT is already in use. Stop that server, or run: PORT=3300 ./run.sh"
 fi
